@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MIMVERSE RACING</title>
+<title>RACING HUKUM MIM SAKINAH</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#07101e;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
 #brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-gradient(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}\n@media(max-width:600px){#raceBanner{top:47px;margin-top:0;font-size:8px;padding:6px 10px;letter-spacing:1px}#hint{top:83px}}
@@ -20,18 +20,19 @@
 .panel h1{color:#68efff;letter-spacing:2px;margin:0 0 9px}.panel p{color:#d8e7ff;line-height:1.5}
 .main{border:0;border-radius:14px;background:linear-gradient(90deg,#00c8e8,#537cff);color:#06101e;padding:13px 24px;font-weight:1000;font-size:16px;cursor:pointer}
 #count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:min(22vw,140px);font-weight:1000;color:white;text-shadow:0 0 35px #00dfff;pointer-events:none}
-#question{display:none}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.answers button{padding:14px 10px;border:1px solid #70eaff88;border-radius:13px;background:#1b3152;color:white;font-size:15px;font-weight:800}
+#question{display:none}.lobbyInput{width:100%;padding:13px 14px;margin:6px 0;border:1px solid #65dff588;border-radius:12px;background:#08172b;color:white;font-size:16px;outline:none}.lobbyRow{display:flex;gap:8px}.lobbyRow>*{flex:1}.secondary{border:1px solid #6ceaff;background:#122c49;color:#e9fbff;border-radius:12px;padding:12px 15px;font-weight:900;cursor:pointer}.statusText{font-size:13px;color:#a9c9e8;min-height:22px}.playerList{margin:12px 0;padding:10px;background:#071326;border:1px solid #3b7899;border-radius:12px;text-align:left;font-size:13px;line-height:1.8}.miniHud{position:absolute;right:12px;top:110px;background:#071326d9;border:1px solid #63dfff66;border-radius:12px;padding:8px 11px;font-size:11px;max-width:190px;pointer-events:none}.miniHud b{color:#75efff}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.answers button{padding:14px 10px;border:1px solid #70eaff88;border-radius:13px;background:#1b3152;color:white;font-size:15px;font-weight:800}
 @media(max-width:600px){#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div id="game"></div><div id="brand">MIMVERSE RACING</div>
+<div id="game"></div><div id="brand">RACING HUKUM MIM SAKINAH</div>
 <div id="raceBanner">GRAND PRIX · TAJWID CHALLENGE</div>
 <div id="hud">
  <div class="pill"><small>KELAJUAN</small><b id="speed">0</b> <small style="display:inline">KM/J</small></div>
  <div class="pill"><small>JARAK</small><b id="distance">0</b><small style="display:inline">M</small></div>
  <div class="pill"><small>CHECKPOINT</small><b id="cp">0/5</b></div>
 </div>
+<div class="miniHud" id="racePlayers" style="display:none">BILIK <b id="activeRoom">----</b><br>PEMAIN <b id="activeCount">0/5</b></div>
 <div id="hint">LITAR NEON · BUKIT NAIK TURUN · SELEKOH SERTA U · KIRI / KANAN UNTUK MEMBELOK</div>
 <div id="controls">
  <div class="cluster steer">
@@ -45,12 +46,21 @@
 </div>
 <div id="count">3</div>
 <div id="overlay">
- <div class="panel" id="intro"><h1>MIMVERSE RACING</h1><p>Masuki litar neon dengan selekoh S, selekoh U yang luas serta laluan bukit naik dan turun. Kereta hanya bergerak apabila MINYAK ditekan. Kawal stereng dan nikmati perlumbaan!</p><p><b>Nikmati litar dahulu! Soalan tajwid hanya muncul selepas 68% perjalanan.</b></p><button class="main" id="start">MULA BERLUMBA</button></div>
+ <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>Lima pelumba. Satu litar. Satu juara!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA BILIK</button><button class="secondary" id="joinRoom">SERTAI</button></div><div class="statusText" id="lobbyStatus">Guru: cipta bilik. Murid: masukkan kod bilik.</div><div class="playerList" id="playerList">Pemain: 0/5</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Setiap murid menggunakan laptop masing-masing. Kawal kereta dengan butang pada skrin atau kekunci W/A/S/D dan anak panah pada papan kekunci.</p></div>
  <div class="panel" id="question" style="display:none"><h1>CHECKPOINT TAJWID</h1><p id="qtext"></p><div class="answers" id="answers"></div></div>
  <div class="panel" id="finish" style="display:none"><h1>RACE SELESAI!</h1><p id="result"></p><button class="main" id="again">MAIN LAGI</button></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getDatabase,ref,get,set,update,onValue,onDisconnect,runTransaction} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+// PENTING: Isi konfigurasi Firebase di bawah sebelum multiplayer boleh digunakan.
+const firebaseConfig={apiKey:'AIzaSyB8K545dLNJLlSwikQ_oHY0kCt1kAlvrhI',authDomain:'hukum-mim-sakinah.firebaseapp.com',databaseURL:'https://hukum-mim-sakinah-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'hukum-mim-sakinah',storageBucket:'hukum-mim-sakinah.firebasestorage.app',messagingSenderId:'566913417107',appId:'1:566913417107:web:366252c6603857289af266',measurementId:'G-DPZ8MJZHZ3'};
+const firebaseReady=!Object.values(firebaseConfig).some(v=>String(v).includes('MASUKKAN'));
+let db=null,auth=null;
+if(firebaseReady){const fbApp=initializeApp(firebaseConfig);db=getDatabase(fbApp);auth=getAuth(fbApp);}
+
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x17102f);scene.fog=new THREE.Fog(0x21143c,150,620);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.querySelector('#game').appendChild(renderer.domElement);
@@ -128,6 +138,9 @@ for(const x of [-1,1])for(const z of [-1.48,1.48]){
 }
 box(car,1.85,.1,.32,trim,0,1.12,2.0);box(car,.12,.32,.13,trim,-.65,1.02,1.95);box(car,.12,.32,.13,trim,.65,1.02,1.95);
 const under=new THREE.PointLight(0x00dfff,1.8,7);under.position.set(0,.2,0);car.add(under);car.scale.setScalar(1.1);
+// Lima kereta multiplayer: setiap laptop memaparkan semua pelumba.
+const playerCars=[car],carColors=[0xe71936,0x16a6ff,0xffc928,0x9b5cff,0x28d17c];
+for(let i=1;i<5;i++){const clone=car.clone(true);clone.traverse(o=>{if(o.isMesh&&o.material===paint){o.material=paint.clone();o.material.color.setHex(carColors[i]);}});scene.add(clone);playerCars.push(clone);}
 
 // Engine + exhaust audio. Audio starts only after the player presses START (browser permission).
 let audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,engineFilter=null,exhaustGain=null,noiseBuffer=null;
@@ -187,23 +200,36 @@ bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
 let progress=0,lateral=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0;
-function question(){paused=true;const q=questions[asked];$('#qtext').textContent=q[0];$('#answers').innerHTML='';q[1].forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{b.style.background=i===q[2]?'#168c58':'#a52b43';setTimeout(()=>{asked++;$('#cp').textContent=asked+'/5';$('#overlay').style.display='none';paused=false;if(asked>=5)finish();},550);};$('#answers').appendChild(b);});$('#intro').style.display='none';$('#finish').style.display='none';$('#question').style.display='block';$('#overlay').style.display='flex';}
-function finish(){active=false;paused=true;$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';$('#result').textContent='Tahniah! Awak berjaya menamatkan litar dan melepasi '+asked+' checkpoint.';}
-function start(){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();progress=0;lateral=0;speed=0;smoothSteer=0;asked=0;active=false;paused=false;Object.keys(keys).forEach(k=>keys[k]=false);$('#cp').textContent='0/5';$('#distance').textContent='0';$('#speed').textContent='0';$('#overlay').style.display='none';$('#intro').style.display='block';$('#question').style.display='none';$('#finish').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);const timer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(timer);$('#count').style.display='none';active=true;}},850);}
-$('#start').onclick=start;$('#again').onclick=start;
+let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false;
+const laneOffsets=[-4,-2,0,2,4];
+function status(msg){$('#lobbyStatus').textContent=msg;}
+function renderPlayers(players){playersCache=players||{};const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pemain: '+list.length+'/5</b><br>'+Array.from({length:5},(_,i)=>{const p=list.find(x=>x.slot===i);return (i+1)+'. '+(p?escapeText(p.name)+(p.uid===playerId?' (Anda)':''):'Menunggu pemain...');}).join('<br>');$('#activeCount').textContent=list.length+'/5';if(isHost)$('#hostStart').style.display=list.length>=2?'block':'none';for(let i=0;i<5;i++)playerCars[i].visible=!!list.find(x=>x.slot===i);}
+function escapeText(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function ensureAuth(){if(!firebaseReady||!db||!auth)throw new Error('Firebase belum disediakan. Lengkapkan konfigurasi Firebase dahulu.');if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser.uid;}
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+async function createRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const uid=await ensureAuth();let code=makeCode(),r=await get(ref(db,'rooms/'+code));while(r.exists()){code=makeCode();r=await get(ref(db,'rooms/'+code));}await set(ref(db,'rooms/'+code),{status:'waiting',hostUid:uid,createdAt:Date.now(),startAt:0});$('#roomCode').value=code;await enterRoom(code,true,uid);}catch(e){status('Ralat: '+e.message);}}
+async function joinRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const code=$('#roomCode').value.trim().toUpperCase();if(!code){status('Masukkan kod bilik daripada guru.');return;}const uid=await ensureAuth();await enterRoom(code,false,uid);}catch(e){status('Ralat: '+e.message);}}
+async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=await get(rr);if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');const ps=ref(db,'rooms/'+code+'/players'),psnap=await get(ps),players=psnap.val()||{};const used=Object.values(players).map(p=>p.slot);let slot=[0,1,2,3,4].find(i=>!used.includes(i));if(slot===undefined)throw new Error('Bilik sudah penuh (5 pemain).');roomCode=code;playerId=uid;playerSlot=slot;isHost=host;roomRef=rr;playersRef=ps;playerRef=ref(db,'rooms/'+code+'/players/'+uid);progress=0;speed=0;lateral=laneOffsets[slot];await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';status(isHost?'Bilik berjaya dicipta. Kongsi kod '+code+' kepada murid.':'Berjaya masuk bilik '+code+'. Tunggu guru mulakan perlumbaan.');onValue(playersRef,s=>renderPlayers(s.val()));onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});if(isHost)$('#hostStart').style.display='block';}
+async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<2){status('Perlukan sekurang-kurangnya 2 pemain.');return;}await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
+function beginCountdown(){if(active||startTimer)return;initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;syncTimer=setInterval(syncMyState,100);}},850);}
+function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,finished:progress>=1,updatedAt:Date.now()}).catch(()=>{});}
+function question(){if(questionLock||asked>=5)return;questionLock=true;paused=true;const q=questions[asked];$('#qtext').textContent=q[0];$('#answers').innerHTML='';q[1].forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{b.style.background=i===q[2]?'#168c58':'#a52b43';setTimeout(()=>{asked++;$('#cp').textContent=asked+'/5';$('#overlay').style.display='none';paused=false;questionLock=false;if(asked>=5)finish();},550);};$('#answers').appendChild(b);});$('#intro').style.display='none';$('#finish').style.display='none';$('#question').style.display='block';$('#overlay').style.display='flex';}
+function finish(){active=false;paused=true;if(syncTimer){clearInterval(syncTimer);syncTimer=null;}syncMyState();$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';$('#result').textContent='Tahniah '+playerName+'! Awak berjaya menamatkan litar dan melepasi '+asked+' checkpoint.';}
+$('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#again').onclick=()=>location.reload();
+if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(active&&!paused){if(keys.gas)speed=Math.min(150,speed+88*dt);else speed=Math.max(0,speed-28*dt);if(keys.brake)speed=Math.max(0,speed-95*dt);
- // Direction corrected to match the driver's view; steering eases in/out smoothly.
- const steer=(keys.right?1:0)+(keys.left?-1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(3.2+speed*.065),-5.8,5.8);
- const {tan}=at(progress);progress+=speed*dt/trackLength;if(progress>=1){progress=1;finish();}
+ const steer=(keys.right?1:0)+(keys.left?-1:0);smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
+ lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(3.2+speed*.065),-6.0,6.0);
+ progress+=speed*dt/trackLength;if(progress>=1){progress=1;finish();}
  const check=[.72,.78,.84,.90,.96];if(asked<5&&progress>=check[asked])question();
  }
- const {p,tan,right}=at(progress);const pos=p.clone().addScaledVector(right,lateral);car.position.set(pos.x,pos.y+.04,pos.z);car.rotation.x=Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z));car.rotation.y=Math.atan2(-tan.x,-tan.z)-lateral*.018;car.rotation.z=-smoothSteer*.045;
- const cam=pos.clone().addScaledVector(tan,-14).add(new THREE.Vector3(0,6.5,0));camera.position.lerp(cam,.16);camera.fov=THREE.MathUtils.damp(camera.fov,64+speed*.085,3,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2.0,0)));
- $('#speed').textContent=Math.round(speed*3.6);$('#distance').textContent=Math.round(progress*trackLength);updateEngineSound();renderer.render(scene,camera);
+ // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik.
+ const list=Object.values(playersCache||{});
+ for(let i=0;i<5;i++){const model=playerCars[i],pl=list.find(x=>x.slot===i);if(!pl){model.visible=false;continue;}model.visible=true;const isMe=pl.uid===playerId;const pr=isMe?progress:(Number(pl.progress)||0),lat=isMe?lateral:(Number(pl.lateral)||laneOffsets[i]);const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);model.position.set(pos.x,pos.y+.04,pos.z);model.rotation.x=Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z));model.rotation.y=Math.atan2(-tan.x,-tan.z)-(isMe?lateral*.018:0);model.rotation.z=isMe?-smoothSteer*.045:0;}
+ const local=playerCars[Math.max(0,playerSlot)];const {p,tan,right}=at(progress);const pos=p.clone().addScaledVector(right,lateral);const cam=pos.clone().addScaledVector(tan,-14).add(new THREE.Vector3(0,6.5,0));camera.position.lerp(cam,.16);camera.fov=THREE.MathUtils.damp(camera.fov,64+speed*.085,3,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2.0,0)));
+ $('#speed').textContent=Math.round(speed*3.6);$('#distance').textContent=Math.round(progress*trackLength);$('#cp').textContent=asked+'/5';updateEngineSound();renderer.render(scene,camera);
 }
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>
