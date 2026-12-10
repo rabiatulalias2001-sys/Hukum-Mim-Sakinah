@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RACING HUKUM MIM SAKINAH</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#b7d9ef;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050817;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
 #brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-gradient(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}\n@media(max-width:600px){#raceBanner{top:47px;margin-top:0;font-size:8px;padding:6px 10px;letter-spacing:1px}#hint{top:83px}}
 #hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
 .pill{background:#101b31eF;border:1px solid #61e8ff66;border-radius:14px;padding:8px 13px;min-width:90px;text-align:center;box-shadow:0 4px 18px #0005}
@@ -20,7 +20,7 @@
 .panel h1{color:#68efff;letter-spacing:2px;margin:0 0 9px}.panel p{color:#d8e7ff;line-height:1.5}
 .main{border:0;border-radius:14px;background:linear-gradient(90deg,#00c8e8,#537cff);color:#06101e;padding:13px 24px;font-weight:1000;font-size:16px;cursor:pointer}
 #count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:min(22vw,140px);font-weight:1000;color:white;text-shadow:0 0 35px #00dfff;pointer-events:none}
-#question{display:none}.lobbyInput{width:100%;padding:13px 14px;margin:6px 0;border:1px solid #65dff588;border-radius:12px;background:#08172b;color:white;font-size:16px;outline:none}.lobbyRow{display:flex;gap:8px}.lobbyRow>*{flex:1}.secondary{border:1px solid #6ceaff;background:#122c49;color:#e9fbff;border-radius:12px;padding:12px 15px;font-weight:900;cursor:pointer}.statusText{font-size:13px;color:#a9c9e8;min-height:22px}.playerList{margin:12px 0;padding:10px;background:#071326;border:1px solid #3b7899;border-radius:12px;text-align:left;font-size:13px;line-height:1.8}.miniHud{position:absolute;right:12px;top:110px;background:#102a3beF;border:1px solid #e4fbff;border-radius:14px;padding:10px 12px;font-size:11px;width:190px;pointer-events:none;box-shadow:0 5px 22px #18384a55}.miniHud b{color:#9df5ff}
+#question{display:none}.lobbyInput{width:100%;padding:13px 14px;margin:6px 0;border:1px solid #65dff588;border-radius:12px;background:#08172b;color:white;font-size:16px;outline:none}.lobbyRow{display:flex;gap:8px}.lobbyRow>*{flex:1}.secondary{border:1px solid #6ceaff;background:#122c49;color:#e9fbff;border-radius:12px;padding:12px 15px;font-weight:900;cursor:pointer}.statusText{font-size:13px;color:#a9c9e8;min-height:22px}.playerList{margin:12px 0;padding:10px;background:#071326;border:1px solid #3b7899;border-radius:12px;text-align:left;font-size:13px;line-height:1.8}.miniHud{position:absolute;right:14px;top:104px;background:linear-gradient(145deg,#071329ed,#111a35eF);border:1px solid #52eaffaa;border-radius:17px;padding:11px 12px;font-size:11px;width:246px;pointer-events:none;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(10px)}.miniHud b{color:#9df5ff}.miniHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-size:10px;font-weight:1000;letter-spacing:1.2px}.miniHead b{font-size:11px}.miniHud canvas{width:100%;height:142px;display:block;margin:7px 0;border:1px solid #3b80a766;border-radius:10px;background:linear-gradient(145deg,#08162b,#101b35)}.miniSub{display:flex;justify-content:space-between;border-top:1px solid #ffffff2c;padding-top:8px;color:#9db6d7;font-size:9px;font-weight:900;letter-spacing:.8px}.miniSub b{font-size:11px}.miniCar{display:grid;grid-template-columns:24px 1fr 45px;gap:6px;align-items:center;margin:7px 0;font-size:10px}.rankNo{font-size:12px;font-weight:1000;color:#fff;background:#263b5a;border-radius:6px;padding:4px 0;text-align:center}.rankNo.first{background:linear-gradient(135deg,#ffdf73,#ff9d2e);color:#1b1a20}.miniName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.miniBar{height:5px;background:#ffffff25;border-radius:9px;overflow:hidden;margin-top:4px}.miniFill{height:100%;border-radius:9px}.miniPct{text-align:right;color:#fff;font-weight:900}
 #miniTrack{margin-top:9px;border-top:1px solid #ffffff44;padding-top:8px}#miniTrack> b{display:block;font-size:10px;letter-spacing:1px;margin-bottom:7px}
 .miniCar{display:grid;grid-template-columns:16px 1fr 32px;gap:5px;align-items:center;margin:6px 0;font-size:10px}.miniBar{height:7px;background:#ffffff35;border-radius:9px;overflow:hidden}.miniFill{height:100%;border-radius:9px;background:linear-gradient(90deg,#67f2ff,#fff18a)}.miniPct{text-align:right;color:#fff}
 #result{white-space:pre-line}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.answers button{padding:14px 10px;border:1px solid #70eaff88;border-radius:13px;background:#1b3152;color:white;font-size:15px;font-weight:800}
@@ -28,19 +28,19 @@
 #question h1{font-size:13px;letter-spacing:2px;color:#8df5ff;margin:0 0 6px}#qtext{font-size:clamp(14px,2.1vw,20px);font-weight:900;margin:4px 0 10px;color:#fff}
 #answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#answers .laneChoice{border:1px solid #8cecff;border-radius:10px;padding:8px 6px;background:#09243c;color:#fff;font-size:clamp(10px,1.5vw,14px);font-weight:800;min-height:44px}#answers .laneChoice b{display:block;color:#8df5ff;font-size:10px;margin-bottom:3px;letter-spacing:1px}
 @media(max-width:600px){#question{top:100px;padding:10px;width:96vw}#answers{gap:5px}#answers .laneChoice{padding:6px 3px;min-height:50px;font-size:10px}#qtext{font-size:13px}}
-@media(max-width:600px){.miniHud{top:145px;right:6px;width:145px;padding:7px;font-size:9px}.miniCar{grid-template-columns:13px 1fr 26px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
+@media(max-width:600px){.miniHud{top:145px;right:6px;width:166px;padding:7px;font-size:9px}.miniHud canvas{height:100px}.miniCar{grid-template-columns:19px 1fr 32px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="game"></div><div id="brand">RACING HUKUM MIM SAKINAH</div>
-<div id="raceBanner">GRAND PRIX · TAJWID CHALLENGE</div>
+<div id="raceBanner">NIGHT CITY GRAND PRIX · TAJWID CHALLENGE</div>
 <div id="hud">
  <div class="pill"><small>KELAJUAN</small><b id="speed">0</b> <small style="display:inline">KM/J</small></div>
  <div class="pill"><small>JARAK</small><b id="distance">0</b><small style="display:inline">M</small></div>
  <div class="pill"><small>CHECKPOINT</small><b id="cp">0/8</b></div>
 </div>
-<div class="miniHud" id="racePlayers" style="display:none">MOD / BILIK <b id="activeRoom">----</b><br>PEMAIN <b id="activeCount">0/5</b><div id="miniTrack"><b>KEDUDUKAN LITAR</b><div id="miniCars"></div></div></div>
-<div id="hint">LITAR NEON · BUKIT NAIK TURUN · SELEKOH SERTA U · KIRI / KANAN UNTUK MEMBELOK</div>
+<div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE MAP</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0/5</b></div><div id="miniCars"></div></div>
+<div id="hint">NIGHT CITY CIRCUIT · TEKAN MINYAK UNTUK MEMECUT · KIRI / KANAN UNTUK MEMBELOK</div>
 <div id="controls">
  <div class="cluster steer">
   <button class="ctrl" id="left">◀<span>KIRI</span></button>
@@ -54,7 +54,7 @@
 <div id="count">3</div>
 <div id="overlay">
  <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>Lima pelumba. Satu litar. Satu juara!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA BILIK</button><button class="secondary" id="joinRoom">SERTAI</button></div><button class="secondary" id="demoRace" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#ffe27a,#ff9e54);border:0;color:#182033;font-size:15px">🏁 LIHAT DEMO PERLUMBAAN</button><div class="statusText" id="lobbyStatus">Guru: cipta bilik. Murid: masukkan kod bilik.</div><div class="playerList" id="playerList">Pemain: 0/5</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Setiap murid menggunakan laptop masing-masing. Kawal kereta menggunakan kekunci W/A/S/D atau anak panah pada papan kekunci.</p></div>
- <div class="panel" id="question" style="display:none"><h1>CHECKPOINT TAJWID · DENGAR DAN PILIH LALUAN</h1><p id="qtext"></p><div class="answers" id="answers"></div></div>
+ <div class="panel" id="question" style="display:none"><h1>CHECKPOINT TAJWID · BACA DAN PILIH LALUAN</h1><p id="qtext"></p><div class="answers" id="answers"></div></div>
  <div class="panel" id="finish" style="display:none"><h1>RACE SELESAI!</h1><p id="result"></p><button class="main" id="again">MAIN LAGI</button></div>
 </div>
 <script type="module">
@@ -68,16 +68,19 @@ const firebaseReady=!Object.values(firebaseConfig).some(v=>String(v).includes('M
 let db=null,auth=null;
 if(firebaseReady){const fbApp=initializeApp(firebaseConfig);db=getDatabase(fbApp);auth=getAuth(fbApp);}
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ec8ed);scene.fog=new THREE.Fog(0xb9dff2,260,1050);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050817);scene.fog=new THREE.Fog(0x080d25,300,1450);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff5ff,0x6d9860,2.15));
-const sun=new THREE.DirectionalLight(0xfff0ce,2.35);sun.position.set(-40,80,25);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x8bbcff,0x101329,1.65));
+const sun=new THREE.DirectionalLight(0x9acbff,1.65);sun.position.set(-40,100,25);sun.castShadow=true;scene.add(sun);
+const cityGlow=new THREE.PointLight(0x164dff,85,900);cityGlow.position.set(0,95,-1800);scene.add(cityGlow);
+const magentaGlow=new THREE.PointLight(0xff168f,65,800);magentaGlow.position.set(90,65,-3800);scene.add(magentaGlow);
 const M=(c,metal=0,rough=.5)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
-const roadMat=M(0x3b4654,.08,.9),white=M(0xf4fbff),grass=M(0x72b86a),railMat=M(0xe9f5ff,.25,.45),red=M(0xe23c48),dark=M(0x111722);
+const roadMat=M(0x20283b,.32,.55),white=M(0xf4fbff),grass=M(0x101a2c),railMat=M(0xe9f5ff,.25,.45),red=M(0xe23c48),dark=M(0x111722);
 const neonCyan=new THREE.MeshStandardMaterial({color:0x22eaff,emissive:0x00bde8,emissiveIntensity:2.5,metalness:.25,roughness:.25});
 const neonPink=new THREE.MeshStandardMaterial({color:0xff3bbd,emissive:0xd90091,emissiveIntensity:2.1,metalness:.2,roughness:.3});
 const neonGold=new THREE.MeshStandardMaterial({color:0xffbd65,emissive:0xff6b22,emissiveIntensity:1.8});
+const windowMats=[new THREE.MeshStandardMaterial({color:0x29dfff,emissive:0x08aaff,emissiveIntensity:1.4}),new THREE.MeshStandardMaterial({color:0xff4ebd,emissive:0xe0008c,emissiveIntensity:1.3}),new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0xff9b20,emissiveIntensity:1.2})];
 const roadWidth=24;
 // Litar baharu: selekoh S, dua selekoh U yang luas, bukit naik dan turun.
 // Semua titik berada pada satu laluan berterusan; tiada loop bertindih atau objek di atas jalan.
@@ -106,6 +109,8 @@ for(const side of [-1,1]){const edge=[];for(let j=0;j<=1400;j++){const {p,right}
 for(let i=0;i<900;i++){const {p,right,tan}=at(i/900);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*11.45,z=p.z+right.z*side*11.45;const curb=box(scene,1.0,.12,5.2,i%2?white:red,x,p.y+.12,z);curb.rotation.y=yaw;if(i%4===0){const rx=p.x+right.x*side*13.2,rz=p.z+right.z*side*13.2;const rail=box(scene,.18,.65,5.4,railMat,rx,p.y+.42,rz);rail.rotation.y=yaw;}}}
 // Lampu tepi litar yang tersusun dan konsisten, bukan bangunan berbentuk blok.
 for(let i=0;i<150;i++){const {p,right,tan}=at((i+.5)/150);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*16.5,z=p.z+right.z*side*12;const pole=box(scene,.22,5,.22,M(0x263453,.55,.35),x,p.y+2.5,z);const lamp=box(scene,.42,.16,.42,i%2?neonCyan:neonPink,x,p.y+5,z);lamp.rotation.y=yaw;}}
+// Bandar futuristik di sepanjang litar: menara bercahaya, tingkap neon dan papan iklan.
+for(let i=0;i<112;i++){const t=(i+.35)/112,{p,right,tan}=at(t),side=i%2?1:-1;const distance=28+(i%5)*9,height=12+(i*17%43),width=8+(i*7%10),depth=9+(i*11%12);const x=p.x+right.x*side*distance,z=p.z+right.z*side*distance;const tower=new THREE.Group();const body=box(tower,width,height,depth,M(i%3===0?0x18213d:0x101a31,.55,.38),0,height/2,0);body.material.emissive=new THREE.Color(i%2?0x071a48:0x240b36);body.material.emissiveIntensity=.32;for(let floorN=1;floorN<Math.floor(height/3);floorN++){for(const face of [-1,1]){const strip=box(tower,width*.72,.12,.08,windowMats[(i+floorN)%3],0,floorN*2.7,face*(depth/2+.05));} }const crown=box(tower,width*.62,.24,depth*.62,i%2?neonCyan:neonPink,0,height+.18,0);tower.position.set(x,p.y,z);tower.rotation.y=Math.atan2(-tan.x,-tan.z);scene.add(tower);}
 for(let i=0;i<35;i++){const {p,right,tan}=at(i/35);const arch=new THREE.Group();box(arch,.22,6,.22,neonCyan,-13,3,0);box(arch,.22,6,.22,neonPink,13,3,0);box(arch,26,.2,.22,neonCyan,0,6,0);arch.position.set(p.x,p.y,p.z);arch.rotation.y=Math.atan2(-tan.x,-tan.z);scene.add(arch);}
 
 // Sports car body: smooth tapered body sections with rounded edges and sculpted bonnet
@@ -159,7 +164,7 @@ function initAudio(){
   engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';
   engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=180;
   engineGain=audioCtx.createGain();engineGain.gain.value=0.0001;
-  const engineMix=audioCtx.createGain();engineMix.gain.value=.24;
+  const engineMix=audioCtx.createGain();engineMix.gain.value=.42;
   engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineFilter.connect(engineMix);engineMix.connect(engineGain);engineGain.connect(audioCtx.destination);
   engineOsc.start();engineOsc2.start();
   exhaustGain=audioCtx.createGain();exhaustGain.gain.value=0;exhaustGain.connect(audioCtx.destination);
@@ -178,18 +183,18 @@ function countdownTone(isGo=false){
 function exhaustPop(){
  if(!audioCtx||!noiseBuffer)return;
  const src=audioCtx.createBufferSource();src.buffer=noiseBuffer;
- const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=850;
- const g=audioCtx.createGain();g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.18,audioCtx.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.2);
- src.connect(f);f.connect(g);g.connect(audioCtx.destination);src.start();src.stop(audioCtx.currentTime+.22);
+ const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=1250;
+ const g=audioCtx.createGain();g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.30,audioCtx.currentTime+.009);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.26);
+ src.connect(f);f.connect(g);g.connect(audioCtx.destination);src.start();src.stop(audioCtx.currentTime+.28);
 }
 let lastGas=false,lastPop=0;
 function updateEngineSound(){
  if(!audioCtx||!engineOsc)return;
  const now=audioCtx.currentTime,throttle=keys.gas?1:0,spd=speed/150;
- engineOsc.frequency.setTargetAtTime(48+spd*105+throttle*24,now,.06);
- engineOsc2.frequency.setTargetAtTime(24+spd*53+throttle*10,now,.06);
- engineFilter.frequency.setTargetAtTime(130+spd*1050+throttle*250,now,.08);
- engineGain.gain.setTargetAtTime(active&&!paused?.13:0.0001,now,.12);
+ engineOsc.frequency.setTargetAtTime(42+spd*150+throttle*58,now,.045);
+ engineOsc2.frequency.setTargetAtTime(28+spd*76+throttle*25,now,.05);
+ engineFilter.frequency.setTargetAtTime(180+spd*1450+throttle*650,now,.055);
+ engineGain.gain.setTargetAtTime(active&&!paused?(.095+spd*.075+throttle*.055):0.0001,now,.09);
  if(lastGas&&!throttle&&speed>35&&now-lastPop>.7){exhaustPop();lastPop=now;}
  if(throttle&&speed>65&&now-lastPop>2.4){exhaustPop();lastPop=now;}
  lastGas=!!throttle;
@@ -216,10 +221,24 @@ let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=n
 const laneOffsets=[-8,-4,0,4,8];
 function status(msg){$('#lobbyStatus').textContent=msg;}
 function renderMiniCars(){
- const list=Object.values(playersCache||{}).sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0));
- const colors=['#f04b5b','#32b8ff','#ffd34f','#b48aff','#53df91'];
- $('#miniCars').innerHTML=list.map(p=>{const pct=Math.max(0,Math.min(100,Math.round((Number(p.progress)||0)*100)));return `<div class="miniCar"><span style="color:${colors[p.slot]||'#fff'}">●</span><span>${escapeText(p.name||'Pelumba')}<div class="miniBar"><div class="miniFill" style="width:${pct}%"></div></div></span><span class="miniPct">${pct}%</span></div>`;}).join('')||'<small>Menunggu pelumba...</small>';
+ const list=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0));
+ const colors=['#ff526d','#36c8ff','#ffd34f','#bd8cff','#57ed9a'];
+ $('#miniCars').innerHTML=list.map((p,i)=>{const pct=Math.max(0,Math.min(100,Math.round((Number(p.progress)||0)*100)));const color=colors[p.slot]||'#fff';return `<div class="miniCar"><span class="rankNo ${i===0?'first':''}">${i+1}</span><span><span class="miniName" style="color:${color}">${escapeText(p.name||'Pelumba')}</span><div class="miniBar"><div class="miniFill" style="width:${pct}%;background:${color}"></div></div></span><span class="miniPct">${pct}%</span></div>`;}).join('')||'<small>Menunggu pelumba...</small>';
+ drawMiniMap(list);
 }
+function drawMiniMap(list=Object.values(playersCache||{})){
+ const canvas=$('#miniMap');if(!canvas)return;const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=16;c.clearRect(0,0,w,h);
+ c.fillStyle='#09152b';c.fillRect(0,0,w,h);
+ const samples=[];for(let i=0;i<=420;i++){const p=at(i/420).p;samples.push(p);}
+ const xs=samples.map(p=>p.x),zs=samples.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+ const scale=Math.min((w-2*pad)/(maxX-minX),(h-2*pad)/(maxZ-minZ));const ox=(w-(maxX-minX)*scale)/2,oy=(h-(maxZ-minZ)*scale)/2;
+ const xy=p=>[ox+(p.x-minX)*scale,pad+oy+(p.z-minZ)*scale];
+ c.lineCap='round';c.lineJoin='round';c.beginPath();samples.forEach((p,i)=>{const [x,y]=xy(p);if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.strokeStyle='#34445f';c.lineWidth=12;c.stroke();c.strokeStyle='#9ab5d4';c.lineWidth=1.2;c.setLineDash([4,5]);c.stroke();c.setLineDash([]);
+ const palette=['#ff526d','#36c8ff','#ffd34f','#bd8cff','#57ed9a'];
+ list.forEach(p=>{const pr=Math.max(0,Math.min(.9999,Number(p.progress)||0)),point=at(pr).p,[x,y]=xy(point);c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fillStyle=palette[p.slot]||'#fff';c.shadowColor=c.fillStyle;c.shadowBlur=10;c.fill();c.shadowBlur=0;c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='center';c.fillText(String((p.slot??0)+1),x,y-10);});
+ const [sx,sy]=xy(at(0).p);c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='left';c.fillText('MULA',sx+7,sy-5);
+}
+
 function renderPlayers(players){playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pemain: '+list.length+'/5</b><br>'+Array.from({length:5},(_,i)=>{const p=list.find(x=>x.slot===i);return (i+1)+'. '+(p?escapeText(p.name)+(p.uid===playerId?' (Anda)':''):'Menunggu pemain...');}).join('<br>');$('#activeCount').textContent=list.length+'/5';if(isHost)$('#hostStart').style.display=list.length>=2?'block':'none';for(let i=0;i<5;i++)playerCars[i].visible=!!list.find(x=>x.slot===i);}
 function escapeText(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function ensureAuth(){if(!firebaseReady||!db||!auth)throw new Error('Firebase belum disediakan. Lengkapkan konfigurasi Firebase dahulu.');if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser.uid;}
@@ -281,8 +300,7 @@ function startQuestionMusic(){
  }catch(e){}
 }
 function stopQuestionMusic(){if(!audioCtx)return;questionMusic.forEach(n=>{try{if(n.stop)n.stop();if(n.disconnect)n.disconnect();}catch(e){}});questionMusic=[];}
-function speakQuestion(q){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const text=`Soalan ${asked+1}. ${q[0]} Pilihan A, ${q[1][0]}. Pilihan B, ${q[1][1]}. Pilihan C, ${q[1][2]}. Sila pandu ke laluan jawapan yang betul.`;const utter=new SpeechSynthesisUtterance(text);utter.lang='ms-MY';utter.rate=.88;utter.pitch=1;utter.volume=1;window.speechSynthesis.speak(utter);}
-function resolveBranch(){if(!branchMode||questionResolved)return;questionResolved=true;const lane= lateral < -3.5?0:(lateral>3.5?2:1),q=questions[asked],correct=lane===q[2];branchMode=false;stopQuestionMusic();if('speechSynthesis'in window)window.speechSynthesis.cancel();
+function resolveBranch(){if(!branchMode||questionResolved)return;questionResolved=true;const lane= lateral < -3.5?0:(lateral>3.5?2:1),q=questions[asked],correct=lane===q[2];branchMode=false;stopQuestionMusic();
  const laneNames=['LALUAN KIRI','LALUAN TENGAH','LALUAN KANAN'];
  $('#qtext').textContent=correct?'TEPAT! '+laneNames[lane]+' — BONUS KELAJUAN!':'BELUM TEPAT. Kereta kembali ke litar dengan penalti masa.';
  if(correct){speed=Math.min(150,speed+24);countdownTone(true);}else{penaltyUntil=performance.now()+2600;speed=Math.min(speed,18);spinAngle=0;exhaustPop();}
@@ -296,10 +314,10 @@ function question(){
  const q=questions[asked];$('#qtext').textContent=q[0];$('#answers').innerHTML='';
  q[1].forEach((a,i)=>{const el=document.createElement('div');el.className='laneChoice';el.innerHTML=`<b>${['KIRI · A','TENGAH · B','KANAN · C'][i]}</b>${escapeText(a)}`;$('#answers').appendChild(el);});
  $('#intro').style.display='none';$('#finish').style.display='none';$('#question').style.display='block';$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='none';
- makeBranchRoads();branchMode=true;startQuestionMusic();speakQuestion(q);
+ makeBranchRoads();branchMode=true;startQuestionMusic();
 }
 
-function finish(){if(!active&&finishedAt)return;active=false;paused=true;questionLock=false;stopQuestionMusic();clearBranchRoads();if('speechSynthesis'in window)window.speechSynthesis.cancel();finishedAt=Date.now();if(syncTimer){clearInterval(syncTimer);syncTimer=null;}if(playerRef)set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress:Math.max(progress,1),lateral,speed:0,finished:true,finishedAt}).catch(()=>{});syncMyState();$('#overlay').style.pointerEvents='auto';$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}
+function finish(){if(!active&&finishedAt)return;active=false;paused=true;questionLock=false;stopQuestionMusic();clearBranchRoads();finishedAt=Date.now();if(syncTimer){clearInterval(syncTimer);syncTimer=null;}if(playerRef)set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress:Math.max(progress,1),lateral,speed:0,finished:true,finishedAt}).catch(()=>{});syncMyState();$('#overlay').style.pointerEvents='auto';$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}
 function showFinalRanking(){const list=Object.values(playersCache||{}).slice().sort((a,b)=>{const af=Number(a.finishedAt)||0,bf=Number(b.finishedAt)||0;if(af&&bf)return af-bf;if(af)return -1;if(bf)return 1;return (Number(b.progress)||0)-(Number(a.progress)||0);});const rows=list.map((p,i)=>`${i+1}. ${p.name||'Pelumba'} — ${p.finishedAt?'TAMAT':'BELUM TAMAT'}`).join('\\n');$('#result').textContent='KEPUTUSAN PERLUMBAAN\\n'+(rows||'Keputusan sedang dikemas kini...')+'\\n\\nTahniah, '+playerName+'!';}
 $('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
