@@ -58,7 +58,7 @@ body.spectator #controls{display:none}body.spectator #hint{display:none}body.spe
 </div>
 <div id="count">3</div><div id="raceFlash"><span id="raceFlashText">3 LAPS</span></div>
 <div id="overlay">
- <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>🏁 3 LAP · 3 MINIT · 6 SOALAN TAJWID<br>Setiap 30 saat, satu soalan akan muncul. Selesaikan semua soalan untuk menamatkan perlumbaan!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA KOD PELUMBA</button><button class="secondary" id="joinRoom">SERTAI</button></div><button class="secondary" id="demoRace" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#ffe27a,#ff9e54);border:0;color:#182033;font-size:15px">🏁 LIHAT DEMO PERLUMBAAN</button><div class="statusText" id="lobbyStatus">Guru: cipta kod pelumba. Murid: masukkan kod untuk sertai.</div><div class="playerList" id="playerList">Pelumba murid: 0/5<br>Guru: pemantau</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Guru cipta kod pelumba dan paparkan kod tersebut. Lima orang murid sertai menggunakan laptop masing-masing. Guru tidak dikira sebagai pelumba.</p></div>
+ <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>🏁 3 LAP · 3 MINIT · 6 SOALAN TAJWID<br>Tekan minyak untuk memecut, kawal stereng kiri/kanan ketika selekoh dan roundabout. Enam soalan Tajwid muncul sepanjang perlumbaan!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA KOD PELUMBA</button><button class="secondary" id="joinRoom">SERTAI</button></div><button class="secondary" id="demoRace" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#ffe27a,#ff9e54);border:0;color:#182033;font-size:15px">🏁 LIHAT DEMO PERLUMBAAN</button><div class="statusText" id="lobbyStatus">Guru: cipta kod pelumba. Murid: masukkan kod untuk sertai.</div><div class="playerList" id="playerList">Pelumba murid: 0/5<br>Guru: pemantau</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Guru cipta kod pelumba dan paparkan kod tersebut. Lima orang murid sertai menggunakan laptop masing-masing. Guru tidak dikira sebagai pelumba.</p></div>
  <div class="panel" id="question" style="display:none"><h1 id="questionHead">CHECKPOINT TAJWID · SOALAN 1/6</h1><p id="qtext"></p><div class="answers" id="answers"></div></div>
  <div class="panel" id="finish" style="display:none"><h1>🏆 RACE SELESAI! 3 LAP TAMAT</h1><p id="result"></p><button class="main" id="again">MAIN LAGI</button></div>
 </div>
@@ -93,14 +93,30 @@ const pts=[
  [0,0,0],[0,0,-180],[45,3,-360],[150,8,-540],[245,16,-720],
  [270,25,-900],[190,34,-1080],[35,29,-1260],[-145,17,-1440],[-255,7,-1620],
  [-275,3,-1800],[-180,0,-1980],
- // Roundabout besar: satu pusingan penuh sebelum keluar ke laluan utama.
- [-88.9,3.0,-2012.1],[-66.5,3.3,-1992.9],[-39.1,4.8,-1982.0],[-9.6,6.7,-1980.6],
- [18.8,8.3,-1988.8],[43.0,9.0,-2005.7],[60.4,8.4,-2029.6],[69.2,6.8,-2057.8],
- [68.3,4.9,-2087.3],[57.9,3.4,-2115.0],[39.2,3.0,-2137.8],[14.0,3.9,-2153.3],
- [-14.8,5.7,-2159.8],[-44.1,7.6,-2156.7],[-70.9,8.8,-2144.2],[-92.2,8.9,-2123.7],
- [-105.7,7.7,-2097.5],[-110.0,5.9,-2068.3],[-104.6,4.1,-2039.2],
+ // Roundabout 360 darjah: masuk dan keluar pada arah tangen yang sama.
+ [-93.72,4.50,-2121.62],
+ [-74.16,4.23,-2141.88],
+ [-49.30,4.05,-2155.10],
+ [-21.57,3.99,-2159.99],
+ [6.31,4.04,-2156.07],
+ [31.62,4.21,-2143.72],
+ [51.88,4.47,-2124.16],
+ [65.10,4.80,-2099.30],
+ [69.99,5.17,-2071.57],
+ [66.07,5.54,-2043.69],
+ [53.72,5.88,-2018.38],
+ [34.16,6.15,-1998.12],
+ [9.30,6.32,-1984.90],
+ [-18.43,6.39,-1980.01],
+ [-46.31,6.34,-1983.93],
+ [-71.62,6.17,-1996.28],
+ [-91.88,5.91,-2015.84],
+ [-105.10,5.58,-2040.70],
+ [-109.99,5.21,-2068.43],
+ [-106.07,4.84,-2096.31],
+ [-93.72,4.50,-2121.62],
  // Selekoh tajam bersiri dan laluan berbukit tinggi.
- [-55,8,-2200],[-5,15,-2280],[95,27,-2360],[220,40,-2480],[300,48,-2640],
+ [-55,4.5,-2200],[-5,12,-2280],[95,27,-2360],[220,40,-2480],[300,48,-2640],
  [315,43,-2780],[255,28,-2860],[145,16,-2920],[20,9,-3000],[-110,6,-3100],
  [-230,12,-3220],[-300,23,-3360],[-315,35,-3500],[-265,43,-3620],[-165,39,-3700],
  [-55,26,-3760],[65,12,-3820],[185,4,-3940],[280,0,-4080],[310,8,-4220],
@@ -116,14 +132,14 @@ const curve=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(...v)),true,
 const trackLength=curve.getLength();
 function at(t){t=Math.max(0,Math.min(.9999,t));const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();const right=new THREE.Vector3(-tan.z,0,tan.x).normalize();return {p,tan,right};}
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1800,9800),grass);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.8,-3550);floor.receiveShadow=true;scene.add(floor);
-const vs=[],uv=[],ix=[],N=2600;for(let i=0;i<=N;i++){const {p,right}=at(i/N);for(const s of [-1,1]){const v=p.clone().addScaledVector(right,s*roadWidth/2);vs.push(v.x,v.y+.02,v.z);uv.push(s===-1?0:1,i/N*65);}}
+const vs=[],uv=[],ix=[],N=4200;for(let i=0;i<=N;i++){const {p,right}=at(i/N);for(const s of [-1,1]){const v=p.clone().addScaledVector(right,s*roadWidth/2);vs.push(v.x,v.y+.02,v.z);uv.push(s===-1?0:1,i/N*65);}}
 for(let i=0;i<N;i++){let a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vs,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;scene.add(road);
 function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 // Garisan neon mengikut tepi jalan dan ketinggian sebenar laluan.
-for(const side of [-1,1]){const edge=[];for(let j=0;j<=1400;j++){const {p,right}=at(j/1400);edge.push(p.clone().addScaledVector(right,side*11.72).add(new THREE.Vector3(0,.22,0)));}const line=new THREE.CatmullRomCurve3(edge);scene.add(new THREE.Mesh(new THREE.TubeGeometry(line,2200,.075,6,false),side===-1?neonCyan:neonPink));}
+for(const side of [-1,1]){const edge=[];for(let j=0;j<=2200;j++){const {p,right}=at(j/2200);edge.push(p.clone().addScaledVector(right,side*11.72).add(new THREE.Vector3(0,.22,0)));}const line=new THREE.CatmullRomCurve3(edge);scene.add(new THREE.Mesh(new THREE.TubeGeometry(line,3200,.075,6,false),side===-1?neonCyan:neonPink));}
 // Kerb kecil dan penghadang rendah di luar jalan sahaja — tiada blok rawak di atas trek.
-for(let i=0;i<900;i++){const {p,right,tan}=at(i/900);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*11.45,z=p.z+right.z*side*11.45;const curb=box(scene,1.0,.12,5.2,i%2?white:red,x,p.y+.12,z);curb.rotation.y=yaw;if(i%4===0){const rx=p.x+right.x*side*13.2,rz=p.z+right.z*side*13.2;const rail=box(scene,.18,.65,5.4,railMat,rx,p.y+.42,rz);rail.rotation.y=yaw;}}}
+for(let i=0;i<1500;i++){const {p,right,tan}=at(i/1500);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*11.45,z=p.z+right.z*side*11.45;const curb=box(scene,1.0,.12,5.2,i%2?white:red,x,p.y+.12,z);curb.rotation.y=yaw;if(i%4===0){const rx=p.x+right.x*side*13.2,rz=p.z+right.z*side*13.2;const rail=box(scene,.18,.65,5.4,railMat,rx,p.y+.42,rz);rail.rotation.y=yaw;}}}
 // Lampu tepi litar yang tersusun dan konsisten, bukan bangunan berbentuk blok.
 for(let i=0;i<150;i++){const {p,right,tan}=at((i+.5)/150);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*16.5,z=p.z+right.z*side*12;const pole=box(scene,.22,5,.22,M(0x263453,.55,.35),x,p.y+2.5,z);const lamp=box(scene,.42,.16,.42,i%2?neonCyan:neonPink,x,p.y+5,z);lamp.rotation.y=yaw;}}
 // Bandar futuristik di sepanjang litar: menara bercahaya, tingkap neon dan papan iklan.
@@ -242,6 +258,8 @@ let penaltyUntil=0,spinAngle=0,finishedAt=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
 const laneOffsets=[-8,-4,0,4,8];
+// Kedudukan paparan dilicinkan antara kemas kini Firebase supaya kereta tidak melompat.
+const visualCars=Array.from({length:5},()=>({progress:null,lateral:0}));
 function status(msg){$('#lobbyStatus').textContent=msg;}
 function renderMiniCars(){
  const list=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0));
@@ -272,8 +290,8 @@ async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=awai
 
 function startDemo(){
  demoMode=true;
+ playerId='demo-player';playerSlot=0;isHost=false;playerRef=null;
  playerName=$('#playerName').value.trim()||'Pemain Demo';
- playerId='demo-player';playerSlot=0;isHost=false;
  roomCode='DEMO';progress=0;raceSeconds=0;lateral=laneOffsets[0];speed=0;asked=0;$('#overlay').style.pointerEvents='auto';
  finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;paused=false;active=false;questionLock=false;
  $('#cp').textContent='0/6';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/3';
@@ -350,10 +368,13 @@ if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(active&&!isHost&&!paused&&performance.now()>=penaltyUntil){if(keys.gas)speed=Math.min(72,speed+34*dt);else speed=Math.max(0,speed-12*dt);if(keys.brake)speed=Math.max(0,speed-48*dt);
- const steer=(keys.right?1:0)+(keys.left?-1:0);smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(3.2+speed*.065),-10.0,10.0);
- // Masa perlumbaan dikira sebagai 60 saat bagi setiap lap; soalan menghentikan sementara masa untuk murid menjawab.
- raceSeconds+=dt;progress=Math.min(3,raceSeconds/LAP_SECONDS);
+ const steer=(keys.right?1:0)+(keys.left?-1:0);smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,5.8,dt);
+ lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(2.4+speed*.045),-9.2,9.2);
+ // Minyak menentukan kelajuan kemajuan: tekan minyak berterusan untuk capai sasaran 1 lap/minit.
+ // Melepaskan minyak memperlahankan kemajuan; menjawab soalan menghentikan masa perlumbaan.
+ raceSeconds+=dt;
+ const paceFactor=0.12+0.88*(speed/72);
+ progress=Math.min(3,progress+(dt/LAP_SECONDS)*paceFactor);
  const nextQuestion=(asked+1)*.5;if(!questionLock&&asked<6&&progress>=nextQuestion-0.0001)question();
  if(progress>=3&&asked>=6&&!questionLock)finish();
  }
@@ -366,13 +387,28 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
     if(ai.progress>=3){ai.finished=true;ai.finishedAt=Date.now();}
    }
   }
+  const demoPlayer=playersCache['demo-0'];if(demoPlayer){demoPlayer.progress=progress;demoPlayer.lateral=lateral;demoPlayer.speed=speed;}
   renderMiniCars();
  }
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  if(active&&performance.now()<spinUntil)spinAngle+=dt*15;
- for(let i=0;i<5;i++){const model=playerCars[i],pl=list.find(x=>x.slot===i);if(!pl){model.visible=false;continue;}model.visible=true;const isMe=pl.uid===playerId;const rawPr=isMe?progress:(Number(pl.progress)||0),pr=rawPr>=3?.9999:(rawPr%1),lat=isMe?lateral:(Number(pl.lateral)||laneOffsets[i]);const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);model.position.set(pos.x,pos.y+.04,pos.z);model.rotation.x=Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z));model.rotation.y=Math.atan2(-tan.x,-tan.z)-(isMe?lateral*.018:0)+(isMe&&performance.now()<spinUntil?spinAngle:0);model.rotation.z=isMe?(performance.now()<spinUntil?Math.sin(spinAngle*1.7)*.28:-smoothSteer*.045):0;}
- let viewProgress=progress,viewLateral=lateral,viewSpeed=speed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){viewProgress=Number(leader.progress)||0;viewLateral=Number(leader.lateral)||0;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=3?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,isHost?-30:-18).add(new THREE.Vector3(0,isHost?15:8,0));camera.position.lerp(cam,isHost?.055:.16);camera.fov=THREE.MathUtils.damp(camera.fov,isHost?64:64+speed*.10,3,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,isHost?12:15).add(new THREE.Vector3(0,isHost?3:2.0,0)));
+ for(let i=0;i<5;i++){
+  const model=playerCars[i],pl=list.find(x=>x.slot===i);if(!pl){model.visible=false;visualCars[i].progress=null;continue;}
+  model.visible=true;const isMe=pl.uid===playerId;
+  const targetProgress=isMe?progress:(Number(pl.progress)||0);
+  const targetLateral=isMe?lateral:(Number(pl.lateral)||laneOffsets[i]);
+  const visual=visualCars[i];
+  if(visual.progress===null){visual.progress=targetProgress;visual.lateral=targetLateral;}
+  else{visual.progress=THREE.MathUtils.damp(visual.progress,targetProgress,8.5,dt);visual.lateral=THREE.MathUtils.damp(visual.lateral,targetLateral,9,dt);}
+  const pr=visual.progress>=3?.9999:(visual.progress%1),lat=visual.lateral;
+  const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);
+  model.position.set(pos.x,pos.y+.04,pos.z);
+  model.rotation.x=Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z));
+  model.rotation.y=Math.atan2(-tan.x,-tan.z)+(isMe?-smoothSteer*.075:0)+(isMe&&performance.now()<spinUntil?spinAngle:0);
+  model.rotation.z=isMe?(performance.now()<spinUntil?Math.sin(spinAngle*1.7)*.28:-smoothSteer*.035):0;
+ }
+ let viewProgress=progress,viewLateral=lateral,viewSpeed=speed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){viewProgress=Number(leader.progress)||0;viewLateral=Number(leader.lateral)||0;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=3?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,isHost?-30:-18).add(new THREE.Vector3(0,isHost?15:8,0));camera.position.lerp(cam,1-Math.exp(-(isHost?2.8:5.5)*dt));camera.fov=THREE.MathUtils.damp(camera.fov,isHost?64:64+speed*.10,3,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,isHost?12:15).add(new THREE.Vector3(0,isHost?3:2.0,0)));
  const kmh=Math.round(speed*3.6);$('#speed').textContent=isHost?'—':kmh;$('#speedNeedle').setAttribute('transform',`rotate(${isHost?-90:(-90+Math.min(260,kmh)/260*180)} 50 50)`);$('#timer').textContent=isHost?'—':`${String(Math.floor(raceSeconds/60)).padStart(2,'0')}:${String(Math.floor(raceSeconds%60)).padStart(2,'0')}`;$('#lap').textContent=isHost?'—':`${Math.min(3,Math.floor(progress)+1)}/3`;$('#cp').textContent=asked+'/6';updateEngineSound();renderer.render(scene,camera);
 }
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
