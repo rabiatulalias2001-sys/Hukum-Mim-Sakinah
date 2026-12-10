@@ -64,17 +64,18 @@ const firebaseReady=!Object.values(firebaseConfig).some(v=>String(v).includes('M
 let db=null,auth=null;
 if(firebaseReady){const fbApp=initializeApp(firebaseConfig);db=getDatabase(fbApp);auth=getAuth(fbApp);}
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ec8ed);scene.fog=new THREE.Fog(0xb9dff2,260,1050);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d25);scene.fog=new THREE.Fog(0x111735,300,1450);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff5ff,0x6d9860,2.15));
-const sun=new THREE.DirectionalLight(0xfff0ce,2.35);sun.position.set(-40,80,25);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x8daeff,0x17152f,1.35));
+const sun=new THREE.DirectionalLight(0x9dbbff,1.55);sun.position.set(-40,80,25);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.AmbientLight(0x5a42a0,.55));
 const M=(c,metal=0,rough=.5)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
 const roadMat=M(0x3b4654,.08,.9),white=M(0xf4fbff),grass=M(0x72b86a),railMat=M(0xe9f5ff,.25,.45),red=M(0xe23c48),dark=M(0x111722);
 const neonCyan=new THREE.MeshStandardMaterial({color:0x22eaff,emissive:0x00bde8,emissiveIntensity:2.5,metalness:.25,roughness:.25});
 const neonPink=new THREE.MeshStandardMaterial({color:0xff3bbd,emissive:0xd90091,emissiveIntensity:2.1,metalness:.2,roughness:.3});
 const neonGold=new THREE.MeshStandardMaterial({color:0xffbd65,emissive:0xff6b22,emissiveIntensity:1.8});
-const roadWidth=24;
+const roadWidth=19;
 // Litar baharu: selekoh S, dua selekoh U yang luas, bukit naik dan turun.
 // Semua titik berada pada satu laluan berterusan; tiada loop bertindih atau objek di atas jalan.
 const pts=[
@@ -103,6 +104,14 @@ for(let i=0;i<900;i++){const {p,right,tan}=at(i/900);const yaw=Math.atan2(-tan.x
 // Lampu tepi litar yang tersusun dan konsisten, bukan bangunan berbentuk blok.
 for(let i=0;i<150;i++){const {p,right,tan}=at((i+.5)/150);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*16.5,z=p.z+right.z*side*12;const pole=box(scene,.22,5,.22,M(0x263453,.55,.35),x,p.y+2.5,z);const lamp=box(scene,.42,.16,.42,i%2?neonCyan:neonPink,x,p.y+5,z);lamp.rotation.y=yaw;}}
 for(let i=0;i<35;i++){const {p,right,tan}=at(i/35);const arch=new THREE.Group();box(arch,.22,6,.22,neonCyan,-13,3,0);box(arch,.22,6,.22,neonPink,13,3,0);box(arch,26,.2,.22,neonCyan,0,6,0);arch.position.set(p.x,p.y,p.z);arch.rotation.y=Math.atan2(-tan.x,-tan.z);scene.add(arch);}
+// Stadium futuristik: grandstand, skrin LED dan menara bercahaya di luar litar.
+const standMat=M(0x202a50,.35,.55),seatMat=M(0x394a78,.2,.65),towerMat=M(0x151d3d,.55,.35);
+for(let i=0;i<52;i++){const {p,right,tan}=at((i+.35)/52);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const g=new THREE.Group();box(g,15,4,9,standMat,0,2,0);for(let row=0;row<4;row++)box(g,14,.22,1.2,row%2?neonPink:neonCyan,0,1+row*.78,-3.2+row*1.45);g.position.set(p.x+right.x*side*29,p.y-0.2,p.z+right.z*side*29);g.rotation.y=yaw;scene.add(g);if(i%5===0){const tower=box(scene,5,18,5,towerMat,p.x+right.x*side*43,p.y+9,p.z+right.z*side*43);const cap=box(scene,5,.5,5,side===1?neonPink:neonCyan,tower.position.x,p.y+18.2,tower.position.z);}}}
+for(let i=0;i<22;i++){const {p,right}=at((i+.5)/22);for(const side of [-1,1]){const x=p.x+right.x*side*58,z=p.z+right.z*side*58;const screen=box(scene,13,7,.7,i%2?neonPink:neonCyan,x,p.y+12,z);screen.rotation.y=Math.atan2(-right.z*side,right.x*side);}}
+// Halangan kon oren pada beberapa bahagian litar untuk memaksa pemain menukar lorong.
+const hazardMat=new THREE.MeshStandardMaterial({color:0xff742e,emissive:0x8b2100,emissiveIntensity:.55,roughness:.55});
+const hazards=[{t:.10,l:-3.8},{t:.20,l:3.8},{t:.31,l:-3.8},{t:.42,l:3.8},{t:.53,l:-3.8},{t:.63,l:3.8},{t:.70,l:-3.8}];
+for(const h of hazards){const {p,right}=at(h.t);const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.22,12),dark);base.position.y=.12;g.add(base);const cone=new THREE.Mesh(new THREE.CylinderGeometry(.08,.72,1.65,12),hazardMat);cone.position.y=1.0;cone.castShadow=true;g.add(cone);const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.36,.48,.22,12),white);stripe.position.y=1.12;g.add(stripe);g.position.set(p.x+right.x*h.l,p.y,p.z+right.z*h.l);scene.add(g);}
 
 // Sports car body: smooth tapered body sections with rounded edges and sculpted bonnet
 const car=new THREE.Group();scene.add(car);
@@ -206,6 +215,7 @@ let progress=0,lateral=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0
 let penaltyUntil=0,spinAngle=0,finishedAt=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
 const laneOffsets=[-8,-4,0,4,8];
+const passedHazards=new Set();
 function status(msg){$('#lobbyStatus').textContent=msg;}
 function renderMiniCars(){
  const list=Object.values(playersCache||{}).sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0));
@@ -218,13 +228,13 @@ async function ensureAuth(){if(!firebaseReady||!db||!auth)throw new Error('Fireb
 function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 async function createRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const uid=await ensureAuth();let code=makeCode(),r=await get(ref(db,'rooms/'+code));while(r.exists()){code=makeCode();r=await get(ref(db,'rooms/'+code));}await set(ref(db,'rooms/'+code),{status:'waiting',hostUid:uid,createdAt:Date.now(),startAt:0});$('#roomCode').value=code;await enterRoom(code,true,uid);}catch(e){status('Ralat: '+e.message);}}
 async function joinRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const code=$('#roomCode').value.trim().toUpperCase();if(!code){status('Masukkan kod bilik daripada guru.');return;}const uid=await ensureAuth();await enterRoom(code,false,uid);}catch(e){status('Ralat: '+e.message);}}
-async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=await get(rr);if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');const ps=ref(db,'rooms/'+code+'/players'),psnap=await get(ps),players=psnap.val()||{};const used=Object.values(players).map(p=>p.slot);let slot=[0,1,2,3,4].find(i=>!used.includes(i));if(slot===undefined)throw new Error('Bilik sudah penuh (5 pemain).');roomCode=code;playerId=uid;playerSlot=slot;isHost=host;roomRef=rr;playersRef=ps;playerRef=ref(db,'rooms/'+code+'/players/'+uid);progress=0;speed=0;lateral=laneOffsets[slot];await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';status(isHost?'Bilik berjaya dicipta. Kongsi kod '+code+' kepada murid.':'Berjaya masuk bilik '+code+'. Tunggu guru mulakan perlumbaan.');onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();});onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});if(isHost)$('#hostStart').style.display='block';}
+async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=await get(rr);if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');const ps=ref(db,'rooms/'+code+'/players'),psnap=await get(ps),players=psnap.val()||{};const used=Object.values(players).map(p=>p.slot);let slot=[0,1,2,3,4].find(i=>!used.includes(i));if(slot===undefined)throw new Error('Bilik sudah penuh (5 pemain).');roomCode=code;playerId=uid;playerSlot=slot;isHost=host;roomRef=rr;playersRef=ps;playerRef=ref(db,'rooms/'+code+'/players/'+uid);progress=0;speed=0;lateral=laneOffsets[slot];passedHazards.clear();await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';status(isHost?'Bilik berjaya dicipta. Kongsi kod '+code+' kepada murid.':'Berjaya masuk bilik '+code+'. Tunggu guru mulakan perlumbaan.');onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();});onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});if(isHost)$('#hostStart').style.display='block';}
 
 function startDemo(){
  demoMode=true;
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
- roomCode='DEMO';progress=0;lateral=laneOffsets[0];speed=0;asked=0;
+ roomCode='DEMO';progress=0;lateral=laneOffsets[0];speed=0;asked=0;passedHazards.clear();
  finishedAt=0;penaltyUntil=0;paused=false;active=false;questionLock=false;
  $('#cp').textContent='0/5';$('#speed').textContent='0';$('#distance').textContent='0';
  $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5/5';
@@ -253,8 +263,10 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(active&&!paused&&performance.now()>=penaltyUntil){if(keys.gas)speed=Math.min(150,speed+88*dt);else speed=Math.max(0,speed-28*dt);if(keys.brake)speed=Math.max(0,speed-95*dt);
  const steer=(keys.right?1:0)+(keys.left?-1:0);smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(3.2+speed*.065),-10.0,10.0);
+ lateral=THREE.MathUtils.clamp(lateral+smoothSteer*dt*(4.0+speed*.078),-7.6,7.6);
  progress+=speed*dt/trackLength;if(progress>=1){progress=1;finish();}
+ // Sentuhan kon menyebabkan penalti; pemain perlu mengelak dengan membelok ke lorong lain.
+ hazards.forEach((h,i)=>{if(!passedHazards.has(i)&&progress>=h.t&&progress<h.t+.012){passedHazards.add(i);if(Math.abs(lateral-h.l)<2.35){speed=0;penaltyUntil=performance.now()+1650;$('#hint').textContent='⚠️ TERLANGGAR HALANGAN! HILANG 1.6 SAAT — ELAK KON SETERUSNYA';}}});
  const check=[.72,.78,.84,.90,.96];if(asked<5&&progress>=check[asked])question();
  }
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
