@@ -35,7 +35,7 @@
  <div class="pill"><small>JARAK</small><b id="distance">0</b><small style="display:inline">M</small></div>
  <div class="pill"><small>CHECKPOINT</small><b id="cp">0/5</b></div>
 </div>
-<div class="miniHud" id="racePlayers" style="display:none">BILIK <b id="activeRoom">----</b><br>PEMAIN <b id="activeCount">0/5</b><div id="miniTrack"><b>KEDUDUKAN LITAR</b><div id="miniCars"></div></div></div>
+<div class="miniHud" id="racePlayers" style="display:none">MOD / BILIK <b id="activeRoom">----</b><br>PEMAIN <b id="activeCount">0/5</b><div id="miniTrack"><b>KEDUDUKAN LITAR</b><div id="miniCars"></div></div></div>
 <div id="hint">LITAR NEON · BUKIT NAIK TURUN · SELEKOH SERTA U · KIRI / KANAN UNTUK MEMBELOK</div>
 <div id="controls">
  <div class="cluster steer">
@@ -49,7 +49,7 @@
 </div>
 <div id="count">3</div>
 <div id="overlay">
- <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>Lima pelumba. Satu litar. Satu juara!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA BILIK</button><button class="secondary" id="joinRoom">SERTAI</button></div><div class="statusText" id="lobbyStatus">Guru: cipta bilik. Murid: masukkan kod bilik.</div><div class="playerList" id="playerList">Pemain: 0/5</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Setiap murid menggunakan laptop masing-masing. Kawal kereta menggunakan kekunci W/A/S/D atau anak panah pada papan kekunci.</p></div>
+ <div class="panel" id="intro"><h1>RACING HUKUM MIM SAKINAH</h1><p>Lima pelumba. Satu litar. Satu juara!</p><input class="lobbyInput" id="playerName" maxlength="18" placeholder="Nama pemain / kumpulan"><input class="lobbyInput" id="roomCode" maxlength="6" placeholder="Kod bilik (untuk sertai bilik)"><div class="lobbyRow"><button class="main" id="createRoom">CIPTA BILIK</button><button class="secondary" id="joinRoom">SERTAI</button></div><button class="secondary" id="demoRace" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#ffe27a,#ff9e54);border:0;color:#182033;font-size:15px">🏁 LIHAT DEMO PERLUMBAAN</button><div class="statusText" id="lobbyStatus">Guru: cipta bilik. Murid: masukkan kod bilik.</div><div class="playerList" id="playerList">Pemain: 0/5</div><button class="main" id="hostStart" style="display:none;width:100%">MULA PERLUMBAAN</button><p style="font-size:11px;color:#9eb8d6">Setiap murid menggunakan laptop masing-masing. Kawal kereta menggunakan kekunci W/A/S/D atau anak panah pada papan kekunci.</p></div>
  <div class="panel" id="question" style="display:none"><h1>CHECKPOINT TAJWID</h1><p id="qtext"></p><div class="answers" id="answers"></div></div>
  <div class="panel" id="finish" style="display:none"><h1>RACE SELESAI!</h1><p id="result"></p><button class="main" id="again">MAIN LAGI</button></div>
 </div>
@@ -204,7 +204,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')k
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
 let progress=0,lateral=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0;
 let penaltyUntil=0,spinAngle=0,finishedAt=0;
-let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false;
+let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
 const laneOffsets=[-8,-4,0,4,8];
 function status(msg){$('#lobbyStatus').textContent=msg;}
 function renderMiniCars(){
@@ -219,13 +219,35 @@ function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 async function createRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const uid=await ensureAuth();let code=makeCode(),r=await get(ref(db,'rooms/'+code));while(r.exists()){code=makeCode();r=await get(ref(db,'rooms/'+code));}await set(ref(db,'rooms/'+code),{status:'waiting',hostUid:uid,createdAt:Date.now(),startAt:0});$('#roomCode').value=code;await enterRoom(code,true,uid);}catch(e){status('Ralat: '+e.message);}}
 async function joinRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const code=$('#roomCode').value.trim().toUpperCase();if(!code){status('Masukkan kod bilik daripada guru.');return;}const uid=await ensureAuth();await enterRoom(code,false,uid);}catch(e){status('Ralat: '+e.message);}}
 async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=await get(rr);if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');const ps=ref(db,'rooms/'+code+'/players'),psnap=await get(ps),players=psnap.val()||{};const used=Object.values(players).map(p=>p.slot);let slot=[0,1,2,3,4].find(i=>!used.includes(i));if(slot===undefined)throw new Error('Bilik sudah penuh (5 pemain).');roomCode=code;playerId=uid;playerSlot=slot;isHost=host;roomRef=rr;playersRef=ps;playerRef=ref(db,'rooms/'+code+'/players/'+uid);progress=0;speed=0;lateral=laneOffsets[slot];await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';status(isHost?'Bilik berjaya dicipta. Kongsi kod '+code+' kepada murid.':'Berjaya masuk bilik '+code+'. Tunggu guru mulakan perlumbaan.');onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();});onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});if(isHost)$('#hostStart').style.display='block';}
+
+function startDemo(){
+ demoMode=true;
+ playerName=$('#playerName').value.trim()||'Pemain Demo';
+ playerId='demo-player';playerSlot=0;isHost=false;
+ roomCode='DEMO';progress=0;lateral=laneOffsets[0];speed=0;asked=0;
+ finishedAt=0;penaltyUntil=0;paused=false;active=false;questionLock=false;
+ $('#cp').textContent='0/5';$('#speed').textContent='0';$('#distance').textContent='0';
+ $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5/5';
+ $('#racePlayers').style.display='block';
+ status('Mod demo: empat kereta komputer menyertai perlumbaan.');
+ const demoNames=['Anda','Komputer Biru','Komputer Kuning','Komputer Ungu','Komputer Hijau'];
+ const paces=[0,0.030,0.027,0.033,0.029];
+ playersCache={};
+ for(let i=0;i<5;i++){
+  playersCache['demo-'+i]={uid:i===0?'demo-player':'ai-'+i,name:demoNames[i],slot:i,progress:0,lateral:laneOffsets[i],speed:0,finished:false,finishedAt:0,demoPace:paces[i]};
+ }
+ renderPlayers(playersCache);
+ initAudio();
+ beginCountdown();
+}
+
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<2){status('Perlukan sekurang-kurangnya 2 pemain.');return;}await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
-function beginCountdown(){if(active||startTimer)return;initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;syncTimer=setInterval(syncMyState,100);}},850);}
+function beginCountdown(){if(active||startTimer)return;initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;if(!demoMode)syncTimer=setInterval(syncMyState,100);}},850);}
 function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,finished:progress>=1,finishedAt:progress>=1?(finishedAt||Date.now()):0,updatedAt:Date.now()}).catch(()=>{});}
 function question(){if(questionLock||asked>=5)return;questionLock=true;paused=true;const q=questions[asked];$('#qtext').textContent=q[0];$('#answers').innerHTML='';q[1].forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{if(questionLock===false)return;questionLock=false;const correct=i===q[2];b.style.background=correct?'#168c58':'#a52b43';[...$('#answers').querySelectorAll('button')].forEach(x=>x.disabled=true);if(!correct){$('#qtext').textContent='SALAH! Kereta berpusing. Penalti 3 saat!';penaltyUntil=performance.now()+3000;spinAngle=0;speed=0;const carModel=playerCars[Math.max(0,playerSlot)];carModel.rotation.y+=Math.PI*2; }setTimeout(()=>{asked++;$('#cp').textContent=asked+'/5';$('#overlay').style.display='none';paused=false;if(asked>=5)finish();},correct?650:3000);};$('#answers').appendChild(b);});$('#intro').style.display='none';$('#finish').style.display='none';$('#question').style.display='block';$('#overlay').style.display='flex';}
 function finish(){if(!active&&finishedAt)return;active=false;paused=true;finishedAt=Date.now();if(syncTimer){clearInterval(syncTimer);syncTimer=null;}if(playerRef)set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress:Math.max(progress,1),lateral,speed:0,finished:true,finishedAt}).catch(()=>{});syncMyState();$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}
 function showFinalRanking(){const list=Object.values(playersCache||{}).slice().sort((a,b)=>{const af=Number(a.finishedAt)||0,bf=Number(b.finishedAt)||0;if(af&&bf)return af-bf;if(af)return -1;if(bf)return 1;return (Number(b.progress)||0)-(Number(a.progress)||0);});const rows=list.map((p,i)=>`${i+1}. ${p.name||'Pelumba'} — ${p.finishedAt?'TAMAT':'BELUM TAMAT'}`).join('\\n');$('#result').textContent='KEPUTUSAN PERLUMBAAN\\n'+(rows||'Keputusan sedang dikemas kini...')+'\\n\\nTahniah, '+playerName+'!';}
-$('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#again').onclick=()=>location.reload();
+$('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
@@ -235,7 +257,18 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  progress+=speed*dt/trackLength;if(progress>=1){progress=1;finish();}
  const check=[.72,.78,.84,.90,.96];if(asked<5&&progress>=check[asked])question();
  }
- // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik.
+ // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
+ if(demoMode&&active){
+  for(let i=1;i<5;i++){
+   const ai=playersCache['demo-'+i];
+   if(ai&&!ai.finished){
+    ai.progress=Math.min(1,(Number(ai.progress)||0)+dt*ai.demoPace);
+    if(ai.progress>=1){ai.finished=true;ai.finishedAt=Date.now();}
+   }
+  }
+  renderMiniCars();
+ }
+ // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  for(let i=0;i<5;i++){const model=playerCars[i],pl=list.find(x=>x.slot===i);if(!pl){model.visible=false;continue;}model.visible=true;const isMe=pl.uid===playerId;const pr=isMe?progress:(Number(pl.progress)||0),lat=isMe?lateral:(Number(pl.lateral)||laneOffsets[i]);const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);model.position.set(pos.x,pos.y+.04,pos.z);model.rotation.x=Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z));model.rotation.y=Math.atan2(-tan.x,-tan.z)-(isMe?lateral*.018:0);model.rotation.z=isMe?-smoothSteer*.045:0;}
  if(active&&performance.now()<penaltyUntil){spinAngle+=dt*7.5;playerCars[Math.max(0,playerSlot)].rotation.y+=dt*7.5;}
