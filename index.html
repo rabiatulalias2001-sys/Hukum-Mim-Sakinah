@@ -183,6 +183,7 @@ const under=new THREE.PointLight(0x00dfff,1.8,7);under.position.set(0,.2,0);car.
 // Lima kereta multiplayer: setiap laptop memaparkan semua pelumba.
 const playerCars=[car],carColors=[0xe71936,0x16a6ff,0xffc928,0x9b5cff,0x28d17c];
 for(let i=1;i<5;i++){const clone=car.clone(true);clone.traverse(o=>{if(o.isMesh&&o.material===paint){o.material=paint.clone();o.material.color.setHex(carColors[i]);}});scene.add(clone);playerCars.push(clone);}
+let coinObjects=[],coinTaken=new Set();
 // Syiling emas disusun di sepanjang litar dan boleh dikutip oleh pelumba.
 const coinMat=new THREE.MeshStandardMaterial({color:0xffd34f,metalness:.82,roughness:.2,emissive:0x8a4b00,emissiveIntensity:.45});
 const coinGlow=new THREE.MeshBasicMaterial({color:0xffd34f,transparent:true,opacity:.22});
@@ -268,7 +269,6 @@ let penaltyUntil=0,spinAngle=0,finishedAt=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
 const laneOffsets=[-8,-4,0,4,8];
-let coinObjects=[],coinTaken=new Set();
 function status(msg){$('#lobbyStatus').textContent=msg;}
 function renderMiniCars(){
  const list=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0));
