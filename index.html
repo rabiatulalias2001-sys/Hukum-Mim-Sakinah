@@ -209,10 +209,10 @@ for(let i=0;i<trafficStarts.length;i++){
  npc.scale.setScalar(.96);scene.add(npc);
  trafficCars.push({model:npc,start:trafficStarts[i],side:trafficSides[i],pace:trafficPaces[i],t:trafficStarts[i]});
 }
-let collisionCooldownUntil=0,rollStart=0,rollUntil=0,rollActive=false,trafficClockStart=0;
+let collisionCooldownUntil=0,rollStart=0,rollUntil=0,rollActive=false,trafficClockStart=0,barrierContactSide=0;
 function wrappedTrackGap(a,b){const d=Math.abs(a-b);return Math.min(d,1-d);}
 function impact(kind,message,flip=false){
- const now=performance.now();if(now<collisionCooldownUntil)return;
+ const now=performance.now();if(now<collisionCooldownUntil&&kind!=='barrier')return;
  collisionCooldownUntil=now+(flip?2400:1500);
  speed*=flip?.08:(kind==='traffic'?.18:.42);
  penaltyUntil=now+(flip?1550:(kind==='traffic'?1100:650));
@@ -231,11 +231,15 @@ function checkTrackCollisions(){
  const edgeLimit=roadWidth/2-2.15;
  if(Math.abs(lateral)>=edgeLimit){
   const side=Math.sign(lateral)||1;
-  lateral=side*(edgeLimit-.9);
-  smoothSteer=0;
-  keys.left=false;keys.right=false;
-  impact('barrier','💥 TERLANGGAR PEMBAHAGI JALAN!',false);
+  // Kekal di sempadan; tiada anjakan automatik ke tengah dan tiada reset stereng.
+  lateral=side*edgeLimit;
+  if(barrierContactSide!==side){
+   barrierContactSide=side;
+   impact('barrier','💥 TERLANGGAR PEMBAHAGI JALAN!',false);
+  }
   return;
+ }else{
+  barrierContactSide=0;
  }
  if(performance.now()<collisionCooldownUntil)return;
  for(const h of potholeObjects){if(wrappedTrackGap(t,h.t)<.0022&&Math.abs(lateral-h.side)<3.4){impact('pothole','💥 LUBANG! KERETA TERBALIK!',true);return;}}
@@ -375,7 +379,7 @@ function startDemo(){
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
  roomCode='DEMO';progress=0;raceSeconds=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
- finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;paused=false;active=false;questionLock=false;collisionCooldownUntil=0;rollActive=false;for(const h of potholeObjects)h.hit=false;for(const c of coneObjects)c.hit=false;
+ finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;paused=false;active=false;questionLock=false;collisionCooldownUntil=0;barrierContactSide=0;rollActive=false;for(const h of potholeObjects)h.hit=false;for(const c of coneObjects)c.hit=false;
  $('#cp').textContent='0/6';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/3';
  $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5/5';
  $('#racePlayers').style.display='block';
@@ -471,17 +475,15 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const trafficElapsed=Math.max(0,(performance.now()-trafficClockStart)/1000);
  for(const npc of trafficCars){npc.t=(npc.start+trafficElapsed*npc.pace)%1;const {p,tan,right}=at(npc.t);const pos=p.clone().addScaledVector(right,npc.side);npc.model.position.set(pos.x,pos.y+.04,pos.z);npc.model.rotation.y=Math.atan2(-tan.x,-tan.z);}
  if(rollActive&&performance.now()>=rollUntil)rollActive=false;
- if(active&&!isHost&&!paused&&performance.now()>=penaltyUntil){
- // Pendikit berterusan: pecutan dan nyahpecutan beransur-ansur, bukan lonjakan setiap bingkai.
- const targetAccel=keys.gas?27:0;
- speed=THREE.MathUtils.damp(speed,keys.brake?0:keys.gas?72:0,keys.brake?5.8:keys.gas?2.35:1.35,dt);
+ if(active&&!isHost&&!paused){
+ // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
+ const penaltyActive=performance.now()<penaltyUntil;
+ speed=THREE.MathUtils.damp(speed,penaltyActive?0:(keys.brake?0:keys.gas?72:0),keys.brake||penaltyActive?5.8:keys.gas?2.35:1.35,dt);
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- // Semakin laju, semakin besar perubahan kedudukan sisi apabila stereng ditekan.
- const steeringRate=(3.2+speed*.105)*smoothSteer;
- const lateralTarget=THREE.MathUtils.clamp(lateral+steeringRate*dt*4.8,-25,25);
- lateral=THREE.MathUtils.damp(lateral,lateralTarget,5.2,dt);
- // Pelumba bergerak mengikut kelajuan sebenar. Tekan minyak untuk maju; lepaskan minyak untuk coast.
+ // Semakin laju, semakin kuat tindak balas stereng. Tiada auto-centering.
+ const steeringRate=(1.8+speed*.055)*smoothSteer;
+ lateral+=steeringRate*dt*3.0;
  raceSeconds+=dt;
  progress=Math.min(3,progress+(speed/72)*(dt/LAP_SECONDS));
  checkTrackCollisions();
