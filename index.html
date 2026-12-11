@@ -5,7 +5,7 @@
 <title>RACING HUKUM MIM SAKINAH</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050817;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
-#brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-gradient(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}
+#brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}
 @media(max-width:600px){#raceBanner{top:47px;margin-top:0;font-size:8px;padding:6px 10px;letter-spacing:1px}#hint{top:83px}}
 #hud{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;pointer-events:none;align-items:stretch;z-index:4;width:116px}
 .coinPill{min-width:0!important;text-align:center;padding:10px 8px!important;border-color:#ffd86a!important;background:linear-gradient(145deg,#2a210bF2,#101b31F2)!important;box-shadow:0 0 18px #ffc83d44!important}
@@ -447,9 +447,16 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  speed=THREE.MathUtils.damp(speed,penaltyActive?0:(keys.brake?0:keys.gas?72:0),keys.brake||penaltyActive?5.8:keys.gas?2.35:1.35,dt);
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- // Semakin laju, semakin kuat tindak balas stereng. Tiada auto-centering.
+ // Stereng dikawal pemain: tanpa input kiri/kanan, kereta tidak membetulkan
+ // laluan secara automatik. Di selekoh, momentum menolak kereta ke luar selekoh.
  const steeringRate=(1.8+speed*.055)*smoothSteer;
- lateral+=steeringRate*dt*3.0;
+ const sampleStep=0.0015;
+ const trackT=progress%1;
+ const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
+ const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
+ const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
+ const curveDrift=-curveRight*(speed/72)*(speed/72)*145;
+ lateral+=(steeringRate+curveDrift)*dt*3.0;
  raceSeconds+=dt;
  progress=Math.min(3,progress+(speed/72)*(dt/LAP_SECONDS));
  checkTrackCollisions();
