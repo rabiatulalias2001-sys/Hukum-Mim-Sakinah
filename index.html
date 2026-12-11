@@ -224,15 +224,20 @@ function impact(kind,message,flip=false){
  setTimeout(()=>{if($('#raceFlashText').textContent===message)$('#raceFlash').style.display='none';},1050);
 }
 function checkTrackCollisions(){
- if(!active||isHost||performance.now()<collisionCooldownUntil)return;
+ if(!active||isHost)return;
  const t=progress%1;
- // Collision tepi/pembahagi: pemain sendiri mengawal stereng; tiada auto-steering.
- const edgeLimit=roadWidth/2-1.65;
- if(Math.abs(lateral)>edgeLimit){
-  lateral=Math.sign(lateral)*(edgeLimit-.25);
+ // Divider diperiksa setiap bingkai, walaupun kesan pelanggaran lain masih dalam cooldown.
+ // Tiada auto-steering: pelumba kekal mengawal arah dan perlu membelok sendiri.
+ const edgeLimit=roadWidth/2-2.15;
+ if(Math.abs(lateral)>=edgeLimit){
+  const side=Math.sign(lateral)||1;
+  lateral=side*(edgeLimit-.9);
+  smoothSteer=0;
+  keys.left=false;keys.right=false;
   impact('barrier','💥 TERLANGGAR PEMBAHAGI JALAN!',false);
   return;
  }
+ if(performance.now()<collisionCooldownUntil)return;
  for(const h of potholeObjects){if(wrappedTrackGap(t,h.t)<.0022&&Math.abs(lateral-h.side)<3.4){impact('pothole','💥 LUBANG! KERETA TERBALIK!',true);return;}}
  for(const c of coneObjects){if(wrappedTrackGap(t,c.t)<.0020&&Math.abs(lateral-c.side)<3.0){impact('cone','💥 TERLANGGAR KON!',false);return;}}
  for(const npc of trafficCars){if(wrappedTrackGap(t,npc.t)<.0025&&Math.abs(lateral-npc.side)<4.0){impact('traffic','💥 PELANGGARAN DENGAN KERETA!',false);return;}}
@@ -471,9 +476,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const targetAccel=keys.gas?27:0;
  speed=THREE.MathUtils.damp(speed,keys.brake?0:keys.gas?72:0,keys.brake?5.8:keys.gas?2.35:1.35,dt);
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,6.0,dt);
- const steeringRate=(2.0+speed*.052)*smoothSteer;
- lateral=THREE.MathUtils.damp(lateral,THREE.MathUtils.clamp(lateral+steeringRate*dt*4.2,-27,27),7.0,dt);
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
+ // Semakin laju, semakin besar perubahan kedudukan sisi apabila stereng ditekan.
+ const steeringRate=(3.2+speed*.105)*smoothSteer;
+ const lateralTarget=THREE.MathUtils.clamp(lateral+steeringRate*dt*4.8,-25,25);
+ lateral=THREE.MathUtils.damp(lateral,lateralTarget,5.2,dt);
  // Pelumba bergerak mengikut kelajuan sebenar. Tekan minyak untuk maju; lepaskan minyak untuk coast.
  raceSeconds+=dt;
  progress=Math.min(3,progress+(speed/72)*(dt/LAP_SECONDS));
