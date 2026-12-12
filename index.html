@@ -5,7 +5,7 @@
 <title>RACING HUKUM MIM SAKINAH</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050817;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
-#brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}
+#brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-gradient(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}
 @media(max-width:600px){#raceBanner{top:47px;margin-top:0;font-size:8px;padding:6px 10px;letter-spacing:1px}#hint{top:83px}}
 #hud{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;pointer-events:none;align-items:stretch;z-index:4;width:116px}
 .coinPill{min-width:0!important;text-align:center;padding:10px 8px!important;border-color:#ffd86a!important;background:linear-gradient(145deg,#2a210bF2,#101b31F2)!important;box-shadow:0 0 18px #ffc83d44!important}
@@ -405,7 +405,7 @@ function answerQuestion(index){
  buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2]){b.style.background='linear-gradient(135deg,#087d58,#20c997)';b.style.borderColor='#8dffd4';}else if(i===index&&!correct){b.style.background='linear-gradient(135deg,#8e243b,#d43b55)';b.style.borderColor='#ff9aaa';}});
  if(correct){
   $('#qtext').textContent='BETUL! + BONUS KELAJUAN. TERUSKAN PERLUMBAAN!';
-  speed=Math.min(72,Math.max(speed,18)+9);
+  speed=Math.min(48,Math.max(speed,14)+6);
   countdownTone(true);
  }else{
   $('#qtext').textContent='SALAH! KERETA TERLANGGAR! KAWAL SEMULA SELEPAS KERETA BERPUSING.';
@@ -444,7 +444,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(active&&!isHost&&!paused){
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
- speed=THREE.MathUtils.damp(speed,penaltyActive?0:(keys.brake?0:keys.gas?72:0),keys.brake||penaltyActive?5.8:keys.gas?2.35:1.35,dt);
+ speed=THREE.MathUtils.damp(speed,penaltyActive?0:(keys.brake?0:keys.gas?48:0),keys.brake||penaltyActive?5.8:keys.gas?1.45:1.15,dt);
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
  // Stereng dikawal pemain: tanpa input kiri/kanan, kereta tidak membetulkan
