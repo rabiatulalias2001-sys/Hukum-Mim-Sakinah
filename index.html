@@ -39,7 +39,7 @@
 @media(max-width:600px){#question{top:100px;padding:10px;width:96vw}#answers{gap:5px}#answers .laneChoice{padding:6px 3px;min-height:50px;font-size:10px}#qtext{font-size:13px}}
 @media(max-width:600px){#hud{left:7px;top:50%;transform:translateY(-50%);width:82px;gap:6px}.speedPill{min-width:0;padding:4px 4px 6px}.speedDial{width:66px;height:38px}.coinPill{padding:7px 4px!important}.pill{min-width:0;padding:6px 5px}.pill small{font-size:7px}.pill b{font-size:13px}.speedValue{font-size:14px!important}#raceFlash span{letter-spacing:2px}.miniHud{top:145px;right:6px;width:166px;padding:7px;font-size:9px}.miniHud canvas{height:90px}.miniCar{grid-template-columns:19px 1fr 32px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 body.spectator #controls{display:none}body.spectator #hint{display:none}body.spectator #hud{opacity:.75}
-#answerMonitor{display:none;position:absolute;z-index:15;right:14px;top:400px;width:min(390px,36vw);max-height:calc(100vh - 420px);overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:6;font-size:11px;pointer-events:auto}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:430px;right:6px;width:min(260px,52vw);max-height:calc(100vh - 450px);padding:8px;font-size:9px}}
+#answerMonitor{display:none;position:absolute;z-index:25;right:14px;top:400px;width:min(390px,36vw);max-height:calc(100vh - 420px);overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:25!important;font-size:11px;pointer-events:auto!important}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:430px;right:6px;width:min(260px,52vw);max-height:calc(100vh - 450px);padding:8px;font-size:9px}}
 
 /* Kawalan muzik guru yang kompak di bawah skrin */
 body.spectator #teacherMusic{
@@ -59,7 +59,7 @@ body.spectator #musicVolume{width:85px!important}
 }
 
 
-#teacherLobbyPanel{display:none;position:absolute;z-index:16;left:16px;top:145px;z-index:9;width:min(300px,calc(100vw - 32px));padding:12px 14px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:15px;box-shadow:0 0 22px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);color:#eaf7ff}
+#teacherLobbyPanel{display:none;position:absolute;z-index:30!important;pointer-events:auto!important;left:16px;top:145px;width:min(300px,calc(100vw - 32px));padding:12px 14px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:15px;box-shadow:0 0 22px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);color:#eaf7ff}
 #teacherLobbyPanel .teacherPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9df5ff;font-size:10px;font-weight:1000;letter-spacing:1px;margin-bottom:8px}
 #teacherLobbyPanel .teacherCode{font-size:25px;font-weight:1000;letter-spacing:5px;text-align:center;color:#fff1a8;padding:8px;margin:6px 0;background:#ffffff0c;border:1px dashed #ffdc78;border-radius:10px}
 #teacherLobbyPanel .teacherHelp{font-size:10px;line-height:1.4;color:#b8cce4;margin:5px 0 8px}
@@ -335,6 +335,7 @@ function coinSound(){
 // Engine + exhaust audio. Audio starts only after the player presses START (browser permission).
 let audioCtx=null,engineOsc=null,engineOsc2=null,engineOsc3=null,turboOsc=null,engineGain=null,engineFilter=null,exhaustGain=null,noiseBuffer=null;
 let musicEnabled=true,musicVolume=.75;
+const $=s=>document.querySelector(s);
 const teacherTrack=$('#teacherTrack');
 if(teacherTrack){teacherTrack.loop=true;teacherTrack.volume=musicVolume;}
 function initAudio(){
@@ -427,7 +428,7 @@ function prepareQuestionDeck(){
  questionDeck=questions.map((q,i)=>i);
 }
 
-const $=s=>document.querySelector(s),keys={gas:false,brake:false,left:false,right:false};
+const keys={gas:false,brake:false,left:false,right:false};
 function bindHold(id,key){const el=$('#'+id);const down=e=>{e.preventDefault();keys[key]=true;el.classList.add('down');};const up=e=>{e.preventDefault();keys[key]=false;el.classList.remove('down');};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up));}
 bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold('right','right');
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
@@ -506,7 +507,7 @@ async function enterRoom(code,host,uid){
  const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
  answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;spectatorCameraReady=false;
  progress=host?0:startProgressForSlot(playerSlot);raceSeconds=0;asked=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
- if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#teacherViewTag').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));$('#teacherLobbyPanel').appendChild($('#hostStart'));$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
+ if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#overlay').style.display='none';$('#teacherViewTag').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));$('#teacherLobbyPanel').appendChild($('#hostStart'));$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
   const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);progress=startProgressForSlot(slot);
