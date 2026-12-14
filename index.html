@@ -1111,12 +1111,16 @@ function animate(){requestAnimationFrame(animate);
  // Tiada had kelajuan maksimum: selagi minyak ditekan, kelajuan terus meningkat.
  // Pecutan konsisten supaya peningkatan terasa lancar dan boleh dijangka.
  if(keys.brake){
-  speed=Math.max(0,speed-34*stepDt);
+  // Brek memberi nyahpecutan yang lebih kuat daripada sekadar melepaskan minyak.
+  speed=Math.max(0,speed-(65+speed*1.1)*stepDt);
  }else if(keys.gas){
+  // Tiada had kelajuan maksimum ketika minyak ditekan.
   speed+=22*stepDt;
  }else{
-  // Lepas minyak: kereta meluncur, kemudian kehilangan kelajuan perlahan-lahan.
-  speed=Math.max(0,speed-(0.65+speed*0.0015)*stepDt);
+  // Lepas minyak: rintangan udara dan geseran memperlahankan kereta dengan jelas.
+  // Nyahpecutan berkadar dengan kelajuan supaya kereta tidak terus meluncur laju.
+  speed=Math.max(0,speed-(5+speed*0.8)*stepDt);
+  if(speed<0.5)speed=0;
  }
  // Sentuhan tidak memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
