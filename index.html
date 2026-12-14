@@ -1043,11 +1043,16 @@ function showFinalRanking(){
 $('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 renderer.shadowMap.needsUpdate=true;const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),0.05);
- // Simulasi kawalan dipecahkan kepada langkah kecil supaya konsisten walaupun FPS berubah.
- const physicsSteps=Math.max(1,Math.ceil(dt/(1/120)));
- const stepDt=dt/physicsSteps;
- for(let physicsStep=0;physicsStep<physicsSteps;physicsStep++){
+const FIXED_STEP=1/120;let physicsAccumulator=0;
+function animate(){requestAnimationFrame(animate);
+ // Fixed timestep: fizik bergerak pada sela masa tetap untuk mengurangkan sentakan apabila FPS berubah.
+ const frameDt=Math.min(clock.getDelta(),0.1);
+ const dt=Math.min(frameDt,1/30);
+ physicsAccumulator=Math.min(physicsAccumulator+dt,FIXED_STEP*8);
+ let physicsSteps=0;
+ while(physicsAccumulator>=FIXED_STEP&&physicsSteps<8){
+ const stepDt=FIXED_STEP;
+ physicsAccumulator-=FIXED_STEP;physicsSteps++;
  if(active&&!isHost&&!paused){
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
@@ -1084,7 +1089,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=(asked+1)*QUESTION_INTERVAL)question();
  if(asked>=TOTAL_QUESTIONS&&!questionLock&&active)finish();
  }
- } // tamat substeps fizik
+ } // tamat langkah fizik tetap
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
  if(demoMode&&active){
   for(let i=1;i<5;i++){
@@ -1099,8 +1104,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const rawPr=isMe?progress:(Number(pl.progress)||0),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?lateral:(Number(pl.lateral)||laneForSlot(slot));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?22:10));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?lateral*.018:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,12,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.022:0,8.5,dt);}
- let viewProgress=progress,viewLateral=lateral,viewSpeed=speed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){viewProgress=Number(leader.progress)||0;viewLateral=Number(leader.lateral)||0;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*6.0));camera.fov=THREE.MathUtils.damp(camera.fov,64+speed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0)));
+ for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const rawPr=isMe?progress:(Number(pl.progress)||0),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?lateral:(Number(pl.lateral)||laneForSlot(slot));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?16:8));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?lateral*.018:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),7,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,9,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.022:0,8.5,dt);}
+ let viewProgress=progress,viewLateral=lateral,viewSpeed=speed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){viewProgress=Number(leader.progress)||0;viewLateral=Number(leader.lateral)||0;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*4.5));camera.fov=THREE.MathUtils.damp(camera.fov,64+speed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0)));
  const kmh=Math.round(speed*3.6);$('#speed').textContent=isHost?'—':kmh;$('#speedNeedle').setAttribute('transform',`rotate(${isHost?-90:(-90+Math.min(260,kmh)/260*180)} 50 50)`);$('#timer').textContent=isHost?'—':`${String(Math.floor(raceSeconds/60)).padStart(2,'0')}:${String(Math.floor(raceSeconds%60)).padStart(2,'0')}`;$('#lap').textContent=isHost?'—':`${Math.min(TOTAL_LAPS,Math.floor(progress)+1)}/${TOTAL_LAPS}`;$('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;updateEngineSound();if(isHost){
   const liveList=Object.values(playersCache||{});
   updateSpectatorCamera(dt);renderer.render(scene,spectatorCamera);
