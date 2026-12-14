@@ -166,7 +166,7 @@ body.spectator #leaderboardPanel .leaderRow{padding:11px 8px!important;margin-to
 body.spectator #leaderboardPanel .leaderRank{font-size:22px!important}
 body.spectator #leaderboardPanel .leaderName{font-size:11px!important}
 body.spectator #leaderboardPanel .leaderPct{font-size:10px!important}
-body.spectator #hostStart{display:block!important}
+/* hostStart visibility is controlled by the lobby/countdown logic */
 body.spectator #teacherLobbyPanel{display:none!important}
 body.spectator #teacherMusic{
  position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:10px!important;
@@ -519,9 +519,8 @@ function impact(kind,message,flip=false){
  penaltyUntil=now+(flip?1550:650);
  spinUntil=now+850;spinAngle=0;
  crashSound(kind);
- $('#raceFlashText').textContent=message;
- $('#raceFlash').style.display='flex';
- setTimeout(()=>{if($('#raceFlashText').textContent===message)$('#raceFlash').style.display='none';},1050);
+ // Kesan perlanggaran dikekalkan, tetapi notis teks tidak dipaparkan
+ // supaya skrin perlumbaan lebih bersih.
 }
 function checkTrackCollisions(){
  if(!active||isHost)return;
