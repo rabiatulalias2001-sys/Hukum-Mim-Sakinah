@@ -676,7 +676,7 @@ function checkTrackCollisions(){
   const side=Math.sign(lateral)||1;
   // Jangan kunci kereta pada garisan. Benarkan ia keluar dari permukaan litar.
   // Di luar litar, kereta kehilangan kelajuan sehingga pemain mengawal semula stereng.
-  speed=Math.max(0,speed-48*(1/120));
+  speed=Math.max(0,speed-7*stepDt);
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 TERBABAS! KEMBALI KE LITAR!',false);
@@ -891,7 +891,7 @@ function drawMiniMap(list=Object.values(playersCache||{})){
  const [sx,sy]=xy(at(0).p);c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='left';c.fillText('MULA',sx+7,sy-5);
 }
 
-function renderPlayers(players){captureRemoteMotion(players||{});playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if($('#teacherPlayerCount'))$('#teacherPlayerCount').textContent=list.length+' PELUMBA';if($('#leaderCount'))$('#leaderCount').textContent=list.length+' RACER';if($('#centerRacerCount'))$('#centerRacerCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=(list.length>0&&!active&&!startTimer)?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
+function renderPlayers(players,deferCarCreation=false){captureRemoteMotion(players||{});playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if($('#teacherPlayerCount'))$('#teacherPlayerCount').textContent=list.length+' PELUMBA';if($('#leaderCount'))$('#leaderCount').textContent=list.length+' RACER';if($('#centerRacerCount'))$('#centerRacerCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=(list.length>0&&!active&&!startTimer)?'block':'none';if(!deferCarCreation){for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;}playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
 function renderAnswerMonitor(){
  if(!isHost)return;
  const panel=$('#answerMonitor');if(panel)panel.style.display='block';
@@ -964,13 +964,26 @@ function startDemo(){
  for(let i=0;i<5;i++){
   playersCache['demo-'+i]={uid:i===0?'demo-player':'ai-'+i,name:demoNames[i],slot:i,progress:0,lateral:laneOffsets[i],speed:0,finished:false,finishedAt:0,demoPace:paces[i]};
  }
- renderPlayers(playersCache);
+ renderPlayers(playersCache,true);
  initAudio();
- beginCountdown();
+ // Bina kereta demo satu demi satu sebelum countdown supaya klik DEMO
+ // tidak menyebabkan satu bingkai berat dan perlumbaan terus melompat.
+ let warmSlot=1;
+ const warmDemoCars=()=>{
+  if(warmSlot<5){
+   ensurePlayerCar(warmSlot).visible=true;
+   warmSlot++;
+   requestAnimationFrame(warmDemoCars);
+  }else{
+   for(let i=0;i<5;i++)ensurePlayerCar(i).visible=true;
+   beginCountdown();
+  }
+ };
+ requestAnimationFrame(warmDemoCars);
 }
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
-function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='flex';$('#raceFlashText').textContent='1 LAP · 9 SOALAN';setTimeout(()=>$('#raceFlash').style.display='none',1250);let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
+function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='MULA!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
 function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
  if(!audioCtx)return;
@@ -1159,12 +1172,12 @@ function animate(){requestAnimationFrame(animate);
  const curveDot=THREE.MathUtils.clamp(tangentBefore.dot(tangentAfter),-1,1);
  const turnAngle=Math.atan2(curveCross,curveDot);
  const speedFeel=Math.sqrt(Math.max(0,speed));
- const steeringRate=smoothSteer*(1.15+Math.min(0.85,speedFeel*.075));
+ const steeringRate=smoothSteer*(2.4+Math.min(1.8,speedFeel*.14));
  const forwardStep=(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL));
  const curveRotation=turnAngle*(forwardStep/(sampleStep*2));
  // Heading relatif kepada arah jalan: tanpa stereng, kereta terus mengikut
  // arah badannya sendiri dan akan hanyut keluar apabila jalan membelok.
- headingOffset=THREE.MathUtils.clamp(headingOffset+(steeringRate-curveRotation)*stepDt,-1.25,1.25);
+ headingOffset=THREE.MathUtils.clamp(headingOffset+(steeringRate+curveRotation)*stepDt,-1.48,1.48);
  const forwardFactor=Math.cos(headingOffset);
  const sideFactor=Math.sin(headingOffset);
  const actualProgressStep=forwardStep*forwardFactor;
