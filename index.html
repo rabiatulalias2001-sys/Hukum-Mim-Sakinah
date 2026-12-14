@@ -406,8 +406,8 @@ function updateSpectatorCamera(dt){
  spectatorCamera.lookAt(spectatorCenter.x,0,spectatorCenter.z);
  spectatorCamera.updateProjectionMatrix();
 }
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x050817,1);document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9edbff,0x14152d,2.05));const fillLight=new THREE.DirectionalLight(0xffc9a0,.72);fillLight.position.set(80,45,120);scene.add(fillLight);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x050817,1);document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9e8ff,0x26334b,2.65));const fillLight=new THREE.DirectionalLight(0xffc9a0,.72);fillLight.position.set(80,45,120);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0x9acbff,1.65);sun.position.set(-40,100,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.bias=-.00018;scene.add(sun);
 const cityGlow=new THREE.PointLight(0x164dff,85,900);cityGlow.position.set(0,95,-1800);scene.add(cityGlow);
 const magentaGlow=new THREE.PointLight(0xff168f,65,800);magentaGlow.position.set(90,65,-3800);scene.add(magentaGlow);
@@ -449,8 +449,31 @@ function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGe
 for(const side of [-1,1]){const edge=[];for(let j=0;j<=900;j++){const {p,right}=at(j/900);edge.push(p.clone().addScaledVector(right,side*(roadWidth/2-.28)).add(new THREE.Vector3(0,.22,0)));}const line=new THREE.CatmullRomCurve3(edge);scene.add(new THREE.Mesh(new THREE.TubeGeometry(line,1400,.075,6,false),side===-1?neonCyan:neonPink));}
 // Kerb kecil dan penghadang rendah di luar jalan sahaja — tiada blok rawak di atas trek.
 for(let i=0;i<900;i++){const {p,right,tan}=at(i/900);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*(roadWidth/2-1.35),z=p.z+right.z*side*(roadWidth/2-1.35);const curb=box(scene,1.0,.12,5.2,i%2?white:red,x,p.y+.12,z);curb.rotation.y=yaw;if(i%4===0){const rx=p.x+right.x*side*(roadWidth/2+1.0),rz=p.z+right.z*side*(roadWidth/2+1.0);const rail=box(scene,.18,.65,5.4,railMat,rx,p.y+.42,rz);rail.rotation.y=yaw;}}}
-// Lampu tepi litar yang tersusun dan konsisten, bukan bangunan berbentuk blok.
-for(let i=0;i<105;i++){const {p,right,tan}=at((i+.5)/150);const yaw=Math.atan2(-tan.x,-tan.z);for(const side of [-1,1]){const x=p.x+right.x*side*(roadWidth/2+7.5),z=p.z+right.z*side*(roadWidth/2+7.5);const pole=box(scene,.22,5,.22,M(0x263453,.55,.35),x,p.y+2.5,z);const lamp=box(scene,.42,.16,.42,i%2?neonCyan:neonPink,x,p.y+5,z);lamp.rotation.y=yaw;}}
+// Lampu jalan tinggi di sepanjang litar: tiang, lengan melengkung, kepala lampu putih suam dan cahaya sebenar.
+const lampPoleMat=M(0x52647d,.72,.3);
+const lampHeadMat=new THREE.MeshStandardMaterial({color:0xfff4d5,emissive:0xffd98a,emissiveIntensity:3.2,roughness:.22});
+const lampAccentMat=new THREE.MeshStandardMaterial({color:0x43eaff,emissive:0x13cfff,emissiveIntensity:2.1});
+for(let i=0;i<105;i++){
+ const {p,right,tan}=at((i+.5)/105);
+ const yaw=Math.atan2(-tan.x,-tan.z);
+ for(const side of [-1,1]){
+  const x=p.x+right.x*side*(roadWidth/2+8.5),z=p.z+right.z*side*(roadWidth/2+8.5);
+  const pole=box(scene,.34,9.2,.34,lampPoleMat,x,p.y+4.6,z);
+  const arm=box(scene,2.5,.22,.22,lampPoleMat,x-right.x*side*1.05,p.y+9.05,z-right.z*side*1.05);
+  arm.rotation.y=yaw;
+  const headX=x-right.x*side*2.15,headZ=z-right.z*side*2.15;
+  const head=box(scene,1.25,.25,.72,lampHeadMat,headX,p.y+9.05,headZ);
+  head.rotation.y=yaw;
+  const trim=box(scene,1.3,.08,.78,lampAccentMat,headX,p.y+8.88,headZ);
+  trim.rotation.y=yaw;
+  // Lampu titik berselang-seli supaya kawasan jalan lebih terang tanpa membebankan GPU.
+  if(i%8===0){
+   const glow=new THREE.PointLight(0xffdfad,32,48,2);
+   glow.position.set(headX,p.y+8.55,headZ);
+   scene.add(glow);
+  }
+ }
+}
 // Bandar futuristik di sepanjang litar: menara bercahaya, tingkap neon dan papan iklan.
 for(let i=0;i<82;i++){const t=(i+.35)/112,{p,right,tan}=at(t),side=i%2?1:-1;const distance=roadWidth/2+18+(i%5)*9,height=12+(i*17%43),width=8+(i*7%10),depth=9+(i*11%12);const x=p.x+right.x*side*distance,z=p.z+right.z*side*distance;const tower=new THREE.Group();const body=box(tower,width,height,depth,M(i%3===0?0x18213d:0x101a31,.55,.38),0,height/2,0);body.material.emissive=new THREE.Color(i%2?0x071a48:0x240b36);body.material.emissiveIntensity=.32;for(let floorN=1;floorN<Math.floor(height/3);floorN++){for(const face of [-1,1]){const strip=box(tower,width*.72,.12,.08,windowMats[(i+floorN)%3],0,floorN*2.7,face*(depth/2+.05));} }const crown=box(tower,width*.62,.24,depth*.62,i%2?neonCyan:neonPink,0,height+.18,0);tower.position.set(x,p.y,z);tower.rotation.y=Math.atan2(-tan.x,-tan.z);scene.add(tower);}
 for(let i=0;i<26;i++){const {p,right,tan}=at(i/35);const arch=new THREE.Group();box(arch,.22,6,.22,neonCyan,-35,3,0);box(arch,.22,6,.22,neonPink,35,3,0);box(arch,70,.2,.22,neonCyan,0,6,0);arch.position.set(p.x,p.y,p.z);arch.rotation.y=Math.atan2(-tan.x,-tan.z);scene.add(arch);}
