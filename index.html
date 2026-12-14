@@ -39,6 +39,20 @@
 @media(max-width:600px){#question{top:100px;padding:10px;width:96vw}#answers{gap:5px}#answers .laneChoice{padding:6px 3px;min-height:50px;font-size:10px}#qtext{font-size:13px}}
 @media(max-width:600px){#hud{left:7px;top:50%;transform:translateY(-50%);width:82px;gap:6px}.speedPill{min-width:0;padding:4px 4px 6px}.speedDial{width:66px;height:38px}.coinPill{padding:7px 4px!important}.pill{min-width:0;padding:6px 5px}.pill small{font-size:7px}.pill b{font-size:13px}.speedValue{font-size:14px!important}#raceFlash span{letter-spacing:2px}.miniHud{top:145px;right:6px;width:166px;padding:7px;font-size:9px}.miniHud canvas{height:100px}.miniCar{grid-template-columns:19px 1fr 32px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 body.spectator #controls{display:none}body.spectator #hint{display:none}body.spectator #hud{opacity:.75}
+#teacherLobbyPanel{display:none;position:absolute;left:16px;top:145px;z-index:9;width:min(300px,calc(100vw - 32px));padding:12px 14px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:15px;box-shadow:0 0 22px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);color:#eaf7ff}
+#teacherLobbyPanel .teacherPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9df5ff;font-size:10px;font-weight:1000;letter-spacing:1px;margin-bottom:8px}
+#teacherLobbyPanel .teacherCode{font-size:25px;font-weight:1000;letter-spacing:5px;text-align:center;color:#fff1a8;padding:8px;margin:6px 0;background:#ffffff0c;border:1px dashed #ffdc78;border-radius:10px}
+#teacherLobbyPanel .teacherHelp{font-size:10px;line-height:1.4;color:#b8cce4;margin:5px 0 8px}
+#teacherLobbyPanel .statusText{font-size:10px;min-height:0;margin:5px 0;color:#a9c9e8}
+#teacherLobbyPanel .playerList{margin:7px 0;padding:8px;font-size:11px;line-height:1.55;max-height:150px;overflow:auto}
+#teacherLobbyPanel #hostStart{font-size:12px;padding:11px;width:100%;margin-top:5px}
+body.spectator #teacherMusic{left:50%!important;top:auto!important;bottom:12px!important;transform:translateX(-50%);display:none;min-width:0!important;width:auto;padding:5px 8px!important;border-radius:999px!important;display:flex;align-items:center;gap:7px;white-space:nowrap}
+body.spectator #teacherMusic .musicTitle,body.spectator #teacherMusic .musicNote{display:none}
+body.spectator #musicToggle{width:auto!important;padding:6px 9px!important;font-size:9px;border-radius:999px!important}
+body.spectator #teacherMusic .musicVolumeRow{margin:0!important;gap:5px!important;font-size:9px!important}
+body.spectator #musicVolume{width:85px!important}
+@media(max-width:600px){#teacherLobbyPanel{left:8px;top:126px;width:220px;padding:9px}#teacherViewTag{left:8px!important;top:83px!important;font-size:9px!important;padding:7px 9px!important}#teacherLobbyPanel .teacherCode{font-size:20px}body.spectator #teacherMusic{bottom:8px!important}}
+
 #answerMonitor{display:none;position:absolute;right:14px;top:330px;width:min(330px,34vw);max-height:48vh;overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:6;font-size:11px;pointer-events:auto}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:260px;right:6px;width:190px;max-height:38vh;padding:8px;font-size:9px}}
 </style>
 </head>
@@ -54,12 +68,13 @@ body.spectator #controls{display:none}body.spectator #hint{display:none}body.spe
 </div>
 <div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE MAP</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0</b></div><div id="miniCars"></div></div>
 <div id="teacherViewTag" style="display:none;position:absolute;left:16px;top:94px;z-index:7;padding:9px 14px;border:1px solid #67eaff;background:#071329eF;border-radius:12px;color:#9df5ff;font-size:11px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 18px #00cfff33">PANDANGAN KESELURUHAN LITAR · SEMUA PELUMBA</div>
+<div id="teacherLobbyPanel"><div class="teacherPanelHead"><span>🎓 BILIK PEMANTAU GURU</span><span id="teacherPlayerCount">0 PELUMBA</span></div><div class="teacherHelp">KOD UNTUK MURID SERTAI</div><div class="teacherCode" id="teacherRoomCode">------</div><div class="teacherHelp">Paparan litar LIVE sudah aktif. Murid yang menyertai bilik akan muncul di litar secara automatik.</div></div>
 <div id="answerMonitor"><div class="monitorHead"><span>PEMANTAUAN JAWAPAN</span><span id="answerLive">LIVE</span></div><div class="monitorQuestion" id="monitorQuestion">Menunggu soalan pertama...</div><div id="answerRows"><small>Menunggu murid menyertai bilik...</small></div></div>
-<div id="teacherMusic" style="display:none;position:absolute;left:16px;top:148px;z-index:8;padding:10px 13px;background:linear-gradient(145deg,#071329ed,#111a35ef);border:1px solid #65eaff;border-radius:13px;color:#eaf7ff;box-shadow:0 0 18px #00cfff33;min-width:190px;backdrop-filter:blur(10px)">
- <div style="font-size:10px;font-weight:1000;letter-spacing:1px;color:#9df5ff;margin-bottom:7px">♫ AUDIO PAPARAN GURU</div>
+<div id="teacherMusic" style="display:none;position:absolute;left:16px;top:148px;z-index:10;padding:6px 8px;background:linear-gradient(145deg,#071329ed,#111a35ef);border:1px solid #65eaff;border-radius:999px;color:#eaf7ff;box-shadow:0 0 18px #00cfff33;backdrop-filter:blur(10px)">
+ <div class="musicTitle" style="font-size:10px;font-weight:1000;letter-spacing:1px;color:#9df5ff">♫ AUDIO</div>
  <button id="musicToggle" type="button" style="width:100%;padding:8px 10px;border:1px solid #65eaff;border-radius:9px;background:#12304b;color:white;font-weight:900;cursor:pointer">♫ MUZIK: ON</button>
- <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;color:#b8cce4"><span>VOL</span><input id="musicVolume" type="range" min="0" max="100" value="18" style="width:125px;accent-color:#65eaff"><b id="musicVolumeText">18%</b></div>
- <div style="font-size:9px;color:#9eb8d6;margin-top:5px">Muzik perlumbaan · audio guru sahaja</div>
+ <div class="musicVolumeRow" style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;color:#b8cce4"><span>VOL</span><input id="musicVolume" type="range" min="0" max="100" value="18" style="width:125px;accent-color:#65eaff"><b id="musicVolumeText">18%</b></div>
+ <div class="musicNote" style="font-size:9px;color:#9eb8d6;margin-top:5px">Muzik perlumbaan · audio guru sahaja</div>
 </div>
 <div id="hint">NIGHT CITY CIRCUIT · TEKAN MINYAK UNTUK MEMECUT · KAWAL KERETA DENGAN WASD / ANAK PANAH</div>
 <div id="controls">
@@ -104,7 +119,7 @@ function updateSpectatorCamera(dt){
  }
  const targetX=(minX+maxX)/2,targetZ=(minZ+maxZ)/2;
  const aspect=innerWidth/Math.max(1,innerHeight);
- const needed=Math.max(82,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*1.38+24;
+ const needed=Math.max(125,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*1.48+38;
  if(!spectatorCameraReady){
   spectatorCenter.set(targetX,0,targetZ);spectatorHalfHeight=needed;spectatorCameraReady=true;
  }else{
@@ -348,7 +363,7 @@ function stopTeacherMusic(){
 }
 function setTeacherMusicDuck(value){musicDucked=!!value;updateTeacherMusicGain();}
 function setupTeacherMusicControls(){
- const panel=$('#teacherMusic');if(panel)panel.style.display=isHost?'block':'none';
+ const panel=$('#teacherMusic');if(panel)panel.style.display=isHost?'flex':'none';
  const toggle=$('#musicToggle'),slider=$('#musicVolume');
  if(toggle&&!toggle.dataset.bound){toggle.dataset.bound='1';toggle.addEventListener('click',()=>{
   musicEnabled=!musicEnabled;toggle.textContent=musicEnabled?'♫ MUZIK: ON':'♫ MUZIK: OFF';
@@ -434,7 +449,7 @@ function drawMiniMap(list=Object.values(playersCache||{})){
  const [sx,sy]=xy(at(0).p);c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='left';c.fillText('MULA',sx+7,sy-5);
 }
 
-function renderPlayers(players){playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=list.length>0?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
+function renderPlayers(players){playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if($('#teacherPlayerCount'))$('#teacherPlayerCount').textContent=list.length+' PELUMBA';if(isHost)$('#hostStart').style.display=list.length>0?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
 function renderAnswerMonitor(){
  if(!isHost)return;
  const panel=$('#answerMonitor');if(panel)panel.style.display='block';
@@ -471,13 +486,13 @@ async function enterRoom(code,host,uid){
  const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
  answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;spectatorCameraReady=false;
  progress=0;raceSeconds=0;asked=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
- if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#teacherViewTag').style.display='block';$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Seorang atau lebih boleh menyertai.');}
+ if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#teacherViewTag').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));$('#teacherLobbyPanel').appendChild($('#hostStart'));$('#overlay').style.display='none';$('#intro').style.display='none';$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
   const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);
   await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
  }
- onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){stopTeacherMusic();$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
+ onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){stopTeacherMusic();$('#teacherLobbyPanel').style.display='none';$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
  onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});
  onValue(answersRef,s=>{answersCache=s.val()||{};const latest=Object.values(answersCache).reduce((m,a)=>Math.max(m,Number(a.questionNo)||0),0);if(isHost)currentMonitorQuestion=Math.max(currentMonitorQuestion,latest);renderAnswerMonitor();});
  if(isHost){$('#answerMonitor').style.display='block';setupTeacherMusicControls();renderAnswerMonitor();}
