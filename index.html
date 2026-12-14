@@ -1115,8 +1115,9 @@ function animate(){requestAnimationFrame(animate);
  }else if(keys.gas){
   speed+=22*stepDt;
  }else{
-  // Lepas minyak: kereta meluncur, kemudian kehilangan kelajuan perlahan-lahan.
-  speed=Math.max(0,speed-(0.65+speed*0.0015)*stepDt);
+  // Lepas minyak: kereta masih meluncur seketika, tetapi nyahpecutan jelas dan lancar.
+  // Ini mengelakkan kereta terus memecut/bergerak laju tanpa input minyak.
+  speed=Math.max(0,speed-(5+speed*0.10)*stepDt);
  }
  // Sentuhan tidak memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
