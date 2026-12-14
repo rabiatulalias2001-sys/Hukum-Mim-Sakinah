@@ -55,6 +55,12 @@ body.spectator #controls{display:none}body.spectator #hint{display:none}body.spe
 <div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE MAP</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0</b></div><div id="miniCars"></div></div>
 <div id="teacherViewTag" style="display:none;position:absolute;left:16px;top:94px;z-index:7;padding:9px 14px;border:1px solid #67eaff;background:#071329eF;border-radius:12px;color:#9df5ff;font-size:11px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 18px #00cfff33">PANDANGAN KESELURUHAN LITAR · SEMUA PELUMBA</div>
 <div id="answerMonitor"><div class="monitorHead"><span>PEMANTAUAN JAWAPAN</span><span id="answerLive">LIVE</span></div><div class="monitorQuestion" id="monitorQuestion">Menunggu soalan pertama...</div><div id="answerRows"><small>Menunggu murid menyertai bilik...</small></div></div>
+<div id="teacherMusic" style="display:none;position:absolute;left:16px;top:148px;z-index:8;padding:10px 13px;background:linear-gradient(145deg,#071329ed,#111a35ef);border:1px solid #65eaff;border-radius:13px;color:#eaf7ff;box-shadow:0 0 18px #00cfff33;min-width:190px;backdrop-filter:blur(10px)">
+ <div style="font-size:10px;font-weight:1000;letter-spacing:1px;color:#9df5ff;margin-bottom:7px">♫ AUDIO PAPARAN GURU</div>
+ <button id="musicToggle" type="button" style="width:100%;padding:8px 10px;border:1px solid #65eaff;border-radius:9px;background:#12304b;color:white;font-weight:900;cursor:pointer">♫ MUZIK: ON</button>
+ <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;color:#b8cce4"><span>VOL</span><input id="musicVolume" type="range" min="0" max="100" value="18" style="width:125px;accent-color:#65eaff"><b id="musicVolumeText">18%</b></div>
+ <div style="font-size:9px;color:#9eb8d6;margin-top:5px">Muzik perlumbaan · audio guru sahaja</div>
+</div>
 <div id="hint">NIGHT CITY CIRCUIT · TEKAN MINYAK UNTUK MEMECUT · KAWAL KERETA DENGAN WASD / ANAK PANAH</div>
 <div id="controls">
  <div class="cluster steer">
@@ -291,6 +297,7 @@ function coinSound(){
 
 // Engine + exhaust audio. Audio starts only after the player presses START (browser permission).
 let audioCtx=null,engineOsc=null,engineOsc2=null,engineOsc3=null,turboOsc=null,engineGain=null,engineFilter=null,exhaustGain=null,noiseBuffer=null;
+let musicMaster=null,musicTimer=null,musicEnabled=true,musicVolume=.18,musicStep=0,musicDucked=false;
 function initAudio(){
  if(audioCtx)return;
  try{
@@ -307,6 +314,51 @@ function initAudio(){
   const data=noiseBuffer.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
  }catch(e){audioCtx=null;}
 }
+// Muzik latar synthwave dijana terus melalui Web Audio; hanya dimainkan pada paparan guru.
+function startTeacherMusic(){
+ if(!isHost||!audioCtx||!musicEnabled||musicTimer)return;
+ if(audioCtx.state==='suspended')audioCtx.resume();
+ if(!musicMaster){musicMaster=audioCtx.createGain();musicMaster.gain.value=0;musicMaster.connect(audioCtx.destination);}
+ const scale=[0,3,7,10,12,10,7,3,0,3,7,12,15,12,7,3],roots=[55,49,65,58];
+ musicStep=0;
+ musicTimer=setInterval(()=>{
+  if(!audioCtx||!musicMaster||!musicEnabled)return;
+  const now=audioCtx.currentTime,root=roots[Math.floor(musicStep/16)%roots.length],semi=scale[musicStep%16],note=root*Math.pow(2,semi/12);
+  const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();
+  bass.type='triangle';bass.frequency.setValueAtTime(root,now);
+  bg.gain.setValueAtTime(.0001,now);bg.gain.exponentialRampToValueAtTime(.12,now+.025);bg.gain.exponentialRampToValueAtTime(.0001,now+.20);
+  bass.connect(bg);bg.connect(musicMaster);bass.start(now);bass.stop(now+.22);
+  if(musicStep%2===0){
+   const lead=audioCtx.createOscillator(),lg=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+   lead.type='sawtooth';lead.frequency.setValueAtTime(note*2,now);filter.type='lowpass';filter.frequency.value=1450;
+   lg.gain.setValueAtTime(.0001,now);lg.gain.exponentialRampToValueAtTime(.035,now+.018);lg.gain.exponentialRampToValueAtTime(.0001,now+.19);
+   lead.connect(filter);filter.connect(lg);lg.connect(musicMaster);lead.start(now);lead.stop(now+.21);
+  }
+  musicStep++;
+ },240);
+ updateTeacherMusicGain();
+}
+function updateTeacherMusicGain(){
+ if(!musicMaster||!audioCtx)return;
+ musicMaster.gain.setTargetAtTime(musicEnabled?musicVolume*(musicDucked?.32:1):0,audioCtx.currentTime,.18);
+}
+function stopTeacherMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+ if(musicMaster&&audioCtx)musicMaster.gain.setTargetAtTime(0,audioCtx.currentTime,.12);
+}
+function setTeacherMusicDuck(value){musicDucked=!!value;updateTeacherMusicGain();}
+function setupTeacherMusicControls(){
+ const panel=$('#teacherMusic');if(panel)panel.style.display=isHost?'block':'none';
+ const toggle=$('#musicToggle'),slider=$('#musicVolume');
+ if(toggle&&!toggle.dataset.bound){toggle.dataset.bound='1';toggle.addEventListener('click',()=>{
+  musicEnabled=!musicEnabled;toggle.textContent=musicEnabled?'♫ MUZIK: ON':'♫ MUZIK: OFF';
+  if(musicEnabled){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();startTeacherMusic();}else stopTeacherMusic();
+ });}
+ if(slider&&!slider.dataset.bound){slider.dataset.bound='1';slider.addEventListener('input',()=>{
+  musicVolume=Number(slider.value)/100;$('#musicVolumeText').textContent=slider.value+'%';updateTeacherMusicGain();
+ });}
+}
+
 function countdownTone(isGo=false){
  if(!audioCtx)return;
  const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
@@ -389,6 +441,7 @@ function renderAnswerMonitor(){
  const qNo=Number(currentMonitorQuestion)||0;
  const qData=Object.values(answersCache||{}).filter(a=>Number(a.questionNo)===qNo);
  const first=qData[0];
+ setTeacherMusicDuck(qNo>0&&qData.some(a=>a.status==='pending'));
  $('#monitorQuestion').textContent=first?('SOALAN '+qNo+'/9\n'+(first.questionText||'Soalan sedang dipaparkan kepada murid.')):(qNo?'SOALAN '+qNo+'/9 · Menunggu jawapan murid...':'Menunggu soalan pertama...');
  const players=Object.values(playersCache||{}).slice().sort((a,b)=>(a.slot??9)-(b.slot??9));
  $('#answerRows').innerHTML=players.map(p=>{
@@ -424,10 +477,10 @@ async function enterRoom(code,host,uid){
   const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);
   await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
  }
- onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
+ onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){stopTeacherMusic();$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
  onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});
  onValue(answersRef,s=>{answersCache=s.val()||{};const latest=Object.values(answersCache).reduce((m,a)=>Math.max(m,Number(a.questionNo)||0),0);if(isHost)currentMonitorQuestion=Math.max(currentMonitorQuestion,latest);renderAnswerMonitor();});
- if(isHost){$('#answerMonitor').style.display='block';renderAnswerMonitor();}
+ if(isHost){$('#answerMonitor').style.display='block';setupTeacherMusicControls();renderAnswerMonitor();}
  if(isHost)$('#hostStart').style.display=Object.keys(playersCache).length>0?'block':'none';
 }
 
@@ -453,7 +506,7 @@ function startDemo(){
  beginCountdown();
 }
 
-async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
+async function hostStart(){if(!isHost||!roomRef)return;initAudio();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();if(musicEnabled)startTeacherMusic();const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
 function beginCountdown(){if(active||startTimer)return;initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';$('#raceFlash').style.display='flex';$('#raceFlashText').textContent='2 LAPS · 9 SOALAN';setTimeout(()=>$('#raceFlash').style.display='none',1250);let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
 function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,finished:progress>=2,finishedAt:progress>=2?(finishedAt||Date.now()):0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
