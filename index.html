@@ -636,8 +636,8 @@ function wrappedTrackGap(a,b){const d=Math.abs(a-b);return Math.min(d,1-d);}
 function impact(kind,message,flip=false){
  const now=performance.now();if(now<collisionCooldownUntil&&kind!=='barrier')return;
  collisionCooldownUntil=now+(flip?2400:1500);
- speed*=flip?.08:.42;
- penaltyUntil=now+(flip?1550:650);
+ speed*=flip?.12:.58;lateralVelocity*=.28;
+ penaltyUntil=now+(flip?1250:520);
  spinUntil=now+850;spinAngle=0;
  crashSound(kind);
  // Kesan perlanggaran dikekalkan, tetapi notis teks tidak dipaparkan
@@ -650,7 +650,7 @@ function checkTrackCollisions(){
  const edgeLimit=roadWidth/2-2.15;
  if(Math.abs(lateral)>=edgeLimit){
   const side=Math.sign(lateral)||1;
-  lateral=side*edgeLimit;
+  lateral=side*edgeLimit;lateralVelocity=0;smoothSteer=0;
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 DI HUJUNG LITAR!',false);
@@ -798,11 +798,29 @@ function prepareQuestionDeck(){
 }
 
 const keys={gas:false,brake:false,left:false,right:false};
-function bindHold(id,key){const el=$('#'+id);const down=e=>{e.preventDefault();keys[key]=true;el.classList.add('down');};const up=e=>{e.preventDefault();keys[key]=false;el.classList.remove('down');};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up));}
+document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>{
+ el.style.touchAction='none';el.style.userSelect='none';el.style.webkitUserSelect='none';
+});
+function bindHold(id,key){
+ const el=$('#'+id);let activePointer=null;
+ const down=e=>{
+  e.preventDefault();
+  if(activePointer!==null)return;
+  activePointer=e.pointerId;keys[key]=true;el.classList.add('down');
+  try{el.setPointerCapture(e.pointerId);}catch(_){}
+ };
+ const up=e=>{
+  if(activePointer!==null&&e.pointerId!==activePointer)return;
+  if(activePointer===null)return;
+  e.preventDefault();keys[key]=false;el.classList.remove('down');activePointer=null;
+ };
+ el.addEventListener('pointerdown',down);
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up));
+}
 bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold('right','right');
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
-let progress=0,lateral=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=20;
+let progress=0,lateral=0,lateralVelocity=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=20;
 let penaltyUntil=0,spinAngle=0,finishedAt=0,raceStartedAt=0,finishDurationMs=0,raceScoreMs=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
@@ -887,7 +905,7 @@ async function enterRoom(code,host,uid){
  const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');
  const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
  answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;spectatorCameraReady=false;
- progress=host?0:startProgressForSlot(playerSlot);raceSeconds=0;asked=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
+ progress=host?0:startProgressForSlot(playerSlot);lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;asked=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
  if(host){$('#hostStart').hidden=false;playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#overlay').style.display='none';$('#teacherViewTag').style.display='block';$('#teacherViewTag').textContent='● LIVE GRAND PRIX · KOD BILIK: '+code;$('#leaderboardPanel').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));document.body.appendChild($('#hostStart'));$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
@@ -906,7 +924,7 @@ function startDemo(){
  $('#answerMonitor').style.display='none';
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
- roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;raceSeconds=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
+ roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
  finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;paused=false;active=false;questionLock=false;collisionCooldownUntil=0;barrierContactSide=0;
  $('#cp').textContent='0/9';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/1';
  $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5';
@@ -1027,19 +1045,24 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(active&&!isHost&&!paused){
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
- speed=THREE.MathUtils.damp(speed,penaltyActive?0:(keys.brake?0:keys.gas?48:0),keys.brake||penaltyActive?5.8:keys.gas?1.45:1.15,dt);
+ // Pecutan dan brek beransur-ansur supaya kereta tidak terasa tersentak.
+ const targetSpeed=penaltyActive||keys.brake?0:(keys.gas?48:0);
+ const speedResponse=penaltyActive?7.0:(keys.brake?8.5:(keys.gas?2.65:1.75));
+ speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,dt);
+ // Stereng ada sedikit kelewatan fizikal yang lembut, bukan terus bertukar arah.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,7.5,dt);
- // Stereng dikawal pemain: tanpa input kiri/kanan, kereta tidak membetulkan
- // laluan secara automatik. Di selekoh, momentum menolak kereta ke luar selekoh.
- const steeringRate=(1.8+speed*.055)*smoothSteer;
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,6.0,dt);
  const sampleStep=0.0015;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
  const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
- const curveDrift=-curveRight*(speed/72)*(speed/72)*145;
- lateral+=(steeringRate+curveDrift)*dt*3.0;
+ // Stereng masih perlu dikawal pemain; selekoh menghasilkan sedikit daya hanyut.
+ const steeringVelocity=smoothSteer*(1.45+speed*.052);
+ const curveDrift=-curveRight*(speed/72)*(speed/72)*112;
+ const targetLateralVelocity=steeringVelocity+curveDrift;
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,4.6,dt);
+ lateral+=lateralVelocity*dt;
  raceSeconds+=dt;
  progress=Math.min(.985,progress+(speed/48)*(dt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
  checkTrackCollisions();
