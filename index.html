@@ -39,6 +39,7 @@
 @media(max-width:600px){#question{top:100px;padding:10px;width:96vw}#answers{gap:5px}#answers .laneChoice{padding:6px 3px;min-height:50px;font-size:10px}#qtext{font-size:13px}}
 @media(max-width:600px){#hud{left:7px;top:50%;transform:translateY(-50%);width:82px;gap:6px}.speedPill{min-width:0;padding:4px 4px 6px}.speedDial{width:66px;height:38px}.coinPill{padding:7px 4px!important}.pill{min-width:0;padding:6px 5px}.pill small{font-size:7px}.pill b{font-size:13px}.speedValue{font-size:14px!important}#raceFlash span{letter-spacing:2px}.miniHud{top:145px;right:6px;width:166px;padding:7px;font-size:9px}.miniHud canvas{height:100px}.miniCar{grid-template-columns:19px 1fr 32px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 body.spectator #controls{display:none}body.spectator #hint{display:none}body.spectator #hud{opacity:.75}
+#answerMonitor{display:none;position:absolute;right:14px;top:330px;width:min(330px,34vw);max-height:48vh;overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:6;font-size:11px;pointer-events:auto}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:260px;right:6px;width:190px;max-height:38vh;padding:8px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -52,6 +53,7 @@ body.spectator #controls{display:none}body.spectator #hint{display:none}body.spe
  <div class="pill"><small>SOALAN</small><b id="cp">0/9</b></div>
 </div>
 <div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE MAP</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0</b></div><div id="miniCars"></div></div>
+<div id="answerMonitor"><div class="monitorHead"><span>PEMANTAUAN JAWAPAN</span><span id="answerLive">LIVE</span></div><div class="monitorQuestion" id="monitorQuestion">Menunggu soalan pertama...</div><div id="answerRows"><small>Menunggu murid menyertai bilik...</small></div></div>
 <div id="hint">NIGHT CITY CIRCUIT · TEKAN MINYAK UNTUK MEMECUT · KAWAL KERETA DENGAN WASD / ANAK PANAH</div>
 <div id="controls">
  <div class="cluster steer">
@@ -327,6 +329,7 @@ let progress=0,lateral=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0
 let penaltyUntil=0,spinAngle=0,finishedAt=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
+let answersRef=null,answersCache={},currentMonitorQuestion=0;
 const laneOffsets=[-8,-4,0,4,8];
 function laneForSlot(slot){return -16+(Number(slot)%9)*4;}
 function status(msg){$('#lobbyStatus').textContent=msg;}
@@ -350,15 +353,57 @@ function drawMiniMap(list=Object.values(playersCache||{})){
 }
 
 function renderPlayers(players){playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=list.length>0?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
+function renderAnswerMonitor(){
+ if(!isHost)return;
+ const panel=$('#answerMonitor');if(panel)panel.style.display='block';
+ const qNo=Number(currentMonitorQuestion)||0;
+ const qData=Object.values(answersCache||{}).filter(a=>Number(a.questionNo)===qNo);
+ const first=qData[0];
+ $('#monitorQuestion').textContent=first?('SOALAN '+qNo+'/9\n'+(first.questionText||'Soalan sedang dipaparkan kepada murid.')):(qNo?'SOALAN '+qNo+'/9 · Menunggu jawapan murid...':'Menunggu soalan pertama...');
+ const players=Object.values(playersCache||{}).slice().sort((a,b)=>(a.slot??9)-(b.slot??9));
+ $('#answerRows').innerHTML=players.map(p=>{
+  const a=answersCache&&answersCache[p.uid],hasAnswer=!!a;
+  const state=!hasAnswer||a.status==='pending'?'BELUM MENJAWAB':a.correct?'BETUL':'SALAH';
+  const cls=!hasAnswer||a.status==='pending'?'pending':a.correct?'correct':'wrong';
+  const detail=hasAnswer?(('S'+(a.questionNo||'?')+' · ')+(a.status==='answered'?(escapeText(a.selectedLabel||'')+' · '+escapeText(a.selectedText||'')):'Menunggu pilihan jawapan')):'Belum menerima soalan';
+  return `<div class="answerRow"><div><div class="answerName">${escapeText(p.name||'Pelumba')}</div><div class="answerDetail">${detail}</div></div><div class="answerState ${cls}">${state}</div></div>`;
+ }).join('')||'<small>Belum ada murid menyertai bilik.</small>';
+ $('#answerLive').textContent=players.length+' PELUMBA';
+}
+function publishQuestionStatus(q){
+ if(demoMode||isHost||!answersRef||!playerId)return;
+ const no=asked+1;
+ set(ref(db,'rooms/'+roomCode+'/answers/'+playerId),{uid:playerId,name:playerName,slot:playerSlot,questionNo:no,questionText:q[0],status:'pending',correct:null,updatedAt:Date.now()}).catch(e=>status('Jawapan tidak dapat disegerakkan. Semak Firebase Rules: '+e.message));
+}
+
 function escapeText(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function ensureAuth(){if(!firebaseReady||!db||!auth)throw new Error('Firebase belum disediakan. Lengkapkan konfigurasi Firebase dahulu.');if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser.uid;}
 function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 async function createRoom(){try{playerName='GURU';const uid=await ensureAuth();let code=makeCode(),r=await get(ref(db,'rooms/'+code));while(r.exists()){code=makeCode();r=await get(ref(db,'rooms/'+code));}await set(ref(db,'rooms/'+code),{status:'waiting',hostUid:uid,createdAt:Date.now(),startAt:0});$('#roomCode').value=code;await enterRoom(code,true,uid);}catch(e){status('Ralat: '+e.message);}}
 async function joinRoom(){try{playerName=$('#playerName').value.trim()||'Pelumba';const code=$('#roomCode').value.trim().toUpperCase();if(!code){status('Masukkan kod bilik daripada guru.');return;}const uid=await ensureAuth();await enterRoom(code,false,uid);}catch(e){status('Ralat: '+e.message);}}
-async function enterRoom(code,host,uid){const rr=ref(db,'rooms/'+code),snap=await get(rr);if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;progress=0;raceSeconds=0;asked=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Seorang atau lebih boleh menyertai.');}else{const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');}onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){ $('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});if(isHost)$('#hostStart').style.display=Object.keys(playersCache).length>0?'block':'none';}
+async function enterRoom(code,host,uid){
+ const rr=ref(db,'rooms/'+code),snap=await get(rr);
+ if(!snap.exists())throw new Error('Bilik tidak dijumpai. Semak kod bilik.');
+ const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');
+ const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
+ answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;
+ progress=0;raceSeconds=0;asked=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
+ if(host){playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Seorang atau lebih boleh menyertai.');}
+ else{
+  const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
+  const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);
+  await set(playerRef,{uid,name:playerName,slot,progress:0,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
+ }
+ onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
+ onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});
+ onValue(answersRef,s=>{answersCache=s.val()||{};const latest=Object.values(answersCache).reduce((m,a)=>Math.max(m,Number(a.questionNo)||0),0);if(isHost)currentMonitorQuestion=Math.max(currentMonitorQuestion,latest);renderAnswerMonitor();});
+ if(isHost){$('#answerMonitor').style.display='block';renderAnswerMonitor();}
+ if(isHost)$('#hostStart').style.display=Object.keys(playersCache).length>0?'block':'none';
+}
 
 function startDemo(){
  demoMode=true;
+ $('#answerMonitor').style.display='none';
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
  roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;raceSeconds=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
@@ -415,6 +460,7 @@ function answerQuestion(index){
  if(!questionLock||questionResolved)return;
  questionResolved=true;
  const q=questions[questionDeck[asked]],correct=index===q[2];
+ if(!demoMode&&!isHost&&answersRef&&playerId){set(ref(db,'rooms/'+roomCode+'/answers/'+playerId),{uid:playerId,name:playerName,slot:playerSlot,questionNo:asked+1,questionText:q[0],status:'answered',selectedIndex:index,selectedLabel:['A','B','C'][index],selectedText:q[1][index],correct,answeredAt:Date.now()}).catch(e=>status('Jawapan dipilih tetapi gagal dihantar ke guru: '+e.message));}
  const buttons=[...$('#answers').querySelectorAll('button')];
  buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2]){b.style.background='linear-gradient(135deg,#087d58,#20c997)';b.style.borderColor='#8dffd4';}else if(i===index&&!correct){b.style.background='linear-gradient(135deg,#8e243b,#d43b55)';b.style.borderColor='#ff9aaa';}});
  if(correct){
@@ -437,7 +483,7 @@ function answerQuestion(index){
 function question(){
  if(questionLock||asked>=TOTAL_QUESTIONS)return;
  questionLock=true;questionResolved=false;paused=true;
- const q=questions[questionDeck[asked]];$('#questionHead').textContent='CHECKPOINT TAJWID · SOALAN '+(asked+1)+'/'+TOTAL_QUESTIONS;$('#qtext').textContent=q[0];$('#answers').innerHTML='';
+ const q=questions[questionDeck[asked]];publishQuestionStatus(q);$('#questionHead').textContent='CHECKPOINT TAJWID · SOALAN '+(asked+1)+'/'+TOTAL_QUESTIONS;$('#qtext').textContent=q[0];$('#answers').innerHTML='';
  q[1].forEach((a,i)=>{
   const el=document.createElement('button');el.type='button';el.className='laneChoice';
   el.innerHTML=`<b>${['JAWAPAN A','JAWAPAN B','JAWAPAN C'][i]}</b>${escapeText(a)}`;
