@@ -928,6 +928,7 @@ function startDemo(){
  playerId='demo-player';playerSlot=0;isHost=false;
  roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
  finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;paused=false;active=false;questionLock=false;collisionCooldownUntil=0;barrierContactSide=0;
+ resetRaceMotionDisplay();
  $('#cp').textContent='0/9';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/1';
  $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5';
  $('#racePlayers').style.display='block';
@@ -944,7 +945,7 @@ function startDemo(){
 }
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
-function beginCountdown(){if(active||startTimer)return;if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='flex';$('#raceFlashText').textContent='1 LAP · 9 SOALAN';setTimeout(()=>$('#raceFlash').style.display='none',1250);let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
+function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='flex';$('#raceFlashText').textContent='1 LAP · 9 SOALAN';setTimeout(()=>$('#raceFlash').style.display='none',1250);let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
 function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
  if(!audioCtx)return;
@@ -1046,6 +1047,18 @@ renderer.shadowMap.needsUpdate=true;const clock=new THREE.Clock();
 const FIXED_STEP=1/120;let physicsAccumulator=0;
 let previousProgress=progress,previousLateral=lateral,previousSpeed=speed;
 const cameraLookTarget=new THREE.Vector3();let cameraLookReady=false;
+function resetRaceMotionDisplay(){
+ // Buang baki fizik dan samakan snapshot supaya tiada kereta 'menyambung'
+ // gerakan daripada sesi sebelumnya sebelum perlumbaan bermula.
+ physicsAccumulator=0;
+ previousProgress=progress;
+ previousLateral=lateral;
+ previousSpeed=speed;
+ smoothSteer=0;
+ lateralVelocity=0;
+ cameraLookReady=false;
+}
+
 function animate(){requestAnimationFrame(animate);
  // Fixed timestep: fizik bergerak pada sela masa tetap untuk mengurangkan sentakan apabila FPS berubah.
  const frameDt=Math.min(clock.getDelta(),0.1);
@@ -1108,9 +1121,9 @@ function animate(){requestAnimationFrame(animate);
  // Interpolasi antara dua langkah fizik tetap supaya kereta tidak melompat
  // apabila kadar bingkai skrin tidak sepadan dengan 120Hz fizik.
  const renderAlpha=THREE.MathUtils.clamp(physicsAccumulator/FIXED_STEP,0,1);
- const renderProgress=THREE.MathUtils.lerp(previousProgress,progress,renderAlpha);
- const renderLateral=THREE.MathUtils.lerp(previousLateral,lateral,renderAlpha);
- const renderSpeed=THREE.MathUtils.lerp(previousSpeed,speed,renderAlpha);
+ const renderProgress=active?THREE.MathUtils.lerp(previousProgress,progress,renderAlpha):progress;
+ const renderLateral=active?THREE.MathUtils.lerp(previousLateral,lateral,renderAlpha):lateral;
+ const renderSpeed=active?THREE.MathUtils.lerp(previousSpeed,speed,renderAlpha):speed;
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
