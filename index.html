@@ -773,7 +773,7 @@ function exhaustPop(){
 let lastGas=false,lastPop=0;
 function updateEngineSound(){
  if(!audioCtx||!engineOsc)return;
- const now=audioCtx.currentTime,throttle=keys.gas?1:0,spd=speed/72;
+ const now=audioCtx.currentTime,throttle=keys.gas?1:0,spd=THREE.MathUtils.clamp(speed/120,0,2.5);
  engineOsc.frequency.setTargetAtTime(38+spd*112+throttle*46,now,.045);
  engineOsc2.frequency.setTargetAtTime(25+spd*62+throttle*22,now,.05);engineOsc3.frequency.setTargetAtTime(24+spd*34,now,.06);turboOsc.frequency.setTargetAtTime(420+spd*1150+throttle*260,now,.08);
  engineFilter.frequency.setTargetAtTime(160+spd*1350+throttle*600,now,.055);
@@ -986,7 +986,7 @@ function answerQuestion(index){
  buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2]){b.style.background='linear-gradient(135deg,#087d58,#20c997)';b.style.borderColor='#8dffd4';}else if(i===index&&!correct){b.style.background='linear-gradient(135deg,#8e243b,#d43b55)';b.style.borderColor='#ff9aaa';}});
  if(correct){
   $('#qtext').textContent='بتول! بونس كلاجوان دتمبه. تروسكن ڤرلمباءن!';
-  speed=Math.min(48,Math.max(speed,14)+6);
+  speed=Math.max(speed,14)+6;
   countdownTone(true);
  }else{
   $('#qtext').textContent='ساله! كريتا ترلڠݢر. كاول سمولا كريتا اندا.';
@@ -1048,33 +1048,37 @@ const FIXED_STEP=1/120;let physicsAccumulator=0;let demoUiAccumulator=0;
 let previousProgress=progress,previousLateral=lateral,previousSpeed=speed;
 const cameraLookTarget=new THREE.Vector3();let cameraLookReady=false;
 const remoteMotionHistory=Object.create(null);
-const REMOTE_RENDER_DELAY=130;
+const REMOTE_RENDER_DELAY=170;
 function captureRemoteMotion(players){
  const receivedAt=performance.now();
  for(const pl of Object.values(players||{})){
   if(!pl||!pl.uid||pl.uid===playerId)continue;
-  const key=String(pl.uid),progressValue=Number(pl.progress)||0,lateralValue=Number(pl.lateral)||0;
-  let h=remoteMotionHistory[key];
-  if(!h){h=remoteMotionHistory[key]={previous:null,current:null};}
-  if(h.current&&receivedAt-h.current.time<8){
-   h.current={progress:progressValue,lateral:lateralValue,time:receivedAt};
-  }else{
-   h.previous=h.current||{progress:progressValue,lateral:lateralValue,time:receivedAt};
-   h.current={progress:progressValue,lateral:lateralValue,time:receivedAt};
-  }
+  const key=String(pl.uid),sample={progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0,time:receivedAt};
+  let history=remoteMotionHistory[key];
+  if(!history)history=remoteMotionHistory[key]=[];
+  const last=history[history.length-1];
+  if(last&&receivedAt-last.time<12)history[history.length-1]=sample;
+  else history.push(sample);
+  while(history.length>8)history.shift();
  }
 }
 function getRemoteMotion(pl,now){
- const h=remoteMotionHistory[String(pl.uid)];
- if(!h||!h.current)return {progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0};
- if(!h.previous)return h.current;
+ const history=remoteMotionHistory[String(pl.uid)];
+ if(!history||!history.length)return {progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0};
+ if(history.length===1)return history[0];
  const renderTime=now-REMOTE_RENDER_DELAY;
- const span=Math.max(1,h.current.time-h.previous.time);
- const alpha=THREE.MathUtils.clamp((renderTime-h.previous.time)/span,0,1);
- return {
-  progress:THREE.MathUtils.lerp(h.previous.progress,h.current.progress,alpha),
-  lateral:THREE.MathUtils.lerp(h.previous.lateral,h.current.lateral,alpha)
- };
+ if(renderTime<=history[0].time)return history[0];
+ for(let i=1;i<history.length;i++){
+  const a=history[i-1],b=history[i];
+  if(renderTime<=b.time){
+   const span=Math.max(1,b.time-a.time);
+   const alpha=THREE.MathUtils.clamp((renderTime-a.time)/span,0,1);
+   return {progress:THREE.MathUtils.lerp(a.progress,b.progress,alpha),lateral:THREE.MathUtils.lerp(a.lateral,b.lateral,alpha)};
+  }
+ }
+ const a=history[history.length-2],b=history[history.length-1];
+ const span=Math.max(1,b.time-a.time),extra=THREE.MathUtils.clamp((renderTime-b.time)/span,0,.65);
+ return {progress:b.progress+(b.progress-a.progress)*extra,lateral:b.lateral+(b.lateral-a.lateral)*extra};
 }
 
 function resetRaceMotionDisplay(){
@@ -1104,12 +1108,17 @@ function animate(){requestAnimationFrame(animate);
  previousProgress=progress;previousLateral=lateral;previousSpeed=speed;
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
- // Pecutan dan nyahpecutan menggunakan kadar berasingan.
- // Apabila minyak dilepaskan, kereta meluncur dan perlahan secara beransur-ansur.
- const targetSpeed=keys.brake?0:(keys.gas?48:0);
- const speedResponse=keys.brake?3.8:(keys.gas?2.7:0.42);
- speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,stepDt);
- // Sentuhan tidak lagi memaksa kereta berhenti mengejut.
+ // Tiada had kelajuan maksimum: selagi minyak ditekan, kelajuan terus meningkat.
+ // Pecutan konsisten supaya peningkatan terasa lancar dan boleh dijangka.
+ if(keys.brake){
+  speed=Math.max(0,speed-34*stepDt);
+ }else if(keys.gas){
+  speed+=22*stepDt;
+ }else{
+  // Lepas minyak: kereta meluncur, kemudian kehilangan kelajuan perlahan-lahan.
+  speed=Math.max(0,speed-(0.65+speed*0.0015)*stepDt);
+ }
+ // Sentuhan tidak memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,9.5,stepDt);
@@ -1119,8 +1128,10 @@ function animate(){requestAnimationFrame(animate);
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
  const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
  // Kelajuan lebih tinggi memberi respons stereng lebih kuat, namun ada had supaya mudah dikawal.
- const steeringVelocity=smoothSteer*(4.8+speed*.105);
- const curveDrift=-curveRight*(speed/72)*(speed/72)*58;
+ const speedFeel=Math.sqrt(Math.max(0,speed));
+ const steeringVelocity=smoothSteer*(4.8+speedFeel*.42);
+ const curveLoad=speed/(speed+95);
+ const curveDrift=-curveRight*curveLoad*curveLoad*58;
  const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-8.6,8.6);
  lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,6.2,stepDt);
  lateral+=lateralVelocity*stepDt;
