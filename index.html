@@ -636,7 +636,7 @@ function wrappedTrackGap(a,b){const d=Math.abs(a-b);return Math.min(d,1-d);}
 function impact(kind,message,flip=false){
  const now=performance.now();if(now<collisionCooldownUntil&&kind!=='barrier')return;
  collisionCooldownUntil=now+(flip?2400:1500);
- speed*=flip?.72:.82;lateralVelocity*=.55;
+ speed*=flip?.90:.96;lateralVelocity*=.82;
  penaltyUntil=now+(flip?350:180);
  // Tiada animasi berpusing apabila berlaku sentuhan/perlanggaran.
  spinUntil=0;spinAngle=0;
@@ -1104,13 +1104,15 @@ function animate(){requestAnimationFrame(animate);
  previousProgress=progress;previousLateral=lateral;previousSpeed=speed;
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
- // Pecutan dan brek beransur-ansur supaya kereta tidak terasa tersentak.
- const targetSpeed=penaltyActive||keys.brake?0:(keys.gas?48:0);
- const speedResponse=penaltyActive?8.0:(keys.brake?10.0:(keys.gas?4.5:1.65));
+ // Pecutan dan nyahpecutan menggunakan kadar berasingan.
+ // Apabila minyak dilepaskan, kereta meluncur dan perlahan secara beransur-ansur.
+ const targetSpeed=keys.brake?0:(keys.gas?48:0);
+ const speedResponse=keys.brake?3.8:(keys.gas?2.7:0.42);
  speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,stepDt);
+ // Sentuhan tidak lagi memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,12.5,stepDt);
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,9.5,stepDt);
  const sampleStep=0.0015;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
@@ -1120,7 +1122,7 @@ function animate(){requestAnimationFrame(animate);
  const steeringVelocity=smoothSteer*(4.8+speed*.105);
  const curveDrift=-curveRight*(speed/72)*(speed/72)*58;
  const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-8.6,8.6);
- lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,8.8,stepDt);
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,6.2,stepDt);
  lateral+=lateralVelocity*stepDt;
  raceSeconds+=stepDt;
  progress=Math.min(.985,progress+(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
@@ -1160,8 +1162,8 @@ function animate(){requestAnimationFrame(animate);
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?19:9));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,11,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.018:0,10,dt);}
- let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*5.2));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.5));camera.fov=THREE.MathUtils.damp(camera.fov,64+viewSpeed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(cameraLookTarget);
+ const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?10.5:6.5));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,7.5,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.014:0,7,dt);}
+ let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*3.8));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*4.2));camera.fov=THREE.MathUtils.damp(camera.fov,64+viewSpeed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(cameraLookTarget);
  const kmh=Math.round(speed*3.6);$('#speed').textContent=isHost?'—':kmh;$('#speedNeedle').setAttribute('transform',`rotate(${isHost?-90:(-90+Math.min(260,kmh)/260*180)} 50 50)`);$('#timer').textContent=isHost?'—':`${String(Math.floor(raceSeconds/60)).padStart(2,'0')}:${String(Math.floor(raceSeconds%60)).padStart(2,'0')}`;$('#lap').textContent=isHost?'—':`${Math.min(TOTAL_LAPS,Math.floor(progress)+1)}/${TOTAL_LAPS}`;$('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;updateEngineSound();if(isHost){
   const liveList=Object.values(playersCache||{});
   updateSpectatorCamera(dt);renderer.render(scene,spectatorCamera);
