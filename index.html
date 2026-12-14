@@ -1180,7 +1180,7 @@ function animate(){requestAnimationFrame(animate);
  const curveRotation=turnAngle*(forwardStep/(sampleStep*2));
  // Heading relatif kepada arah jalan: tanpa stereng, kereta terus mengikut
  // arah badannya sendiri dan akan hanyut keluar apabila jalan membelok.
- headingOffset=THREE.MathUtils.clamp(headingOffset+(steeringRate+curveRotation)*stepDt,-1.48,1.48);
+ headingOffset=THREE.MathUtils.clamp(headingOffset+steeringRate*stepDt+curveRotation,-1.48,1.48);
  const forwardFactor=Math.cos(headingOffset);
  const sideFactor=Math.sin(headingOffset);
  const actualProgressStep=forwardStep*forwardFactor;
