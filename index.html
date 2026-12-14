@@ -15,7 +15,7 @@
 #hud>.pill:not(.speedPill):not(.coinPill){min-width:0;width:100%}
 .pill{background:#101b31eF;border:1px solid #61e8ff66;border-radius:14px;padding:8px 13px;min-width:90px;text-align:center;box-shadow:0 4px 18px #0005}
 .pill small{display:block;color:#9db6d7;font-size:9px;letter-spacing:1px}.pill b{font-size:18px}
-.speedPill{min-width:112px;padding:5px 10px 7px}.speedDial{width:86px;height:48px;display:block;margin:1px auto -2px;overflow:visible}.speedNeedle{transform-origin:50px 50px;transition:transform .12s linear;filter:drop-shadow(0 0 3px #ff6b75)}.speedValue{font-size:18px!important;color:#fff!important;text-shadow:0 0 10px #42eaff}.speedUnit{display:inline!important;font-size:8px!important;color:#9df5ff!important}
+.speedPill{min-width:112px;padding:5px 10px 7px}.speedDial{width:86px;height:48px;display:block;margin:1px auto -2px;overflow:hidden;clip-path:inset(0)}.speedNeedle{transform-origin:50px 50px;transition:transform .12s linear;filter:drop-shadow(0 0 2px #ff6b75)}.speedValue{font-size:18px!important;color:#fff!important;text-shadow:0 0 10px #42eaff}.speedUnit{display:inline!important;font-size:8px!important;color:#9df5ff!important}
 #raceFlash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8;background:radial-gradient(circle,transparent 10%,#02081799 100%)}#raceFlash span{font-size:clamp(34px,8vw,86px);font-weight:1000;letter-spacing:5px;color:#fff;text-align:center;text-shadow:0 0 12px #fff,0 0 35px #00dfff,0 0 70px #ff3bbd;transform:skew(-8deg)}
 #hud .pill{backdrop-filter:blur(12px);border-color:#67eaff88;box-shadow:0 0 22px #00dfff26,inset 0 0 18px #ffffff08}
 #hint{position:absolute;top:67px;left:50%;transform:translateX(-50%);background:#0c172dcc;padding:7px 12px;border-radius:12px;color:#e4f5ff;font-size:11px;white-space:nowrap}
@@ -358,7 +358,7 @@ body.spectator #game::after{
 <div id="raceBanner">NIGHT CITY GRAND PRIX · TAJWID CHALLENGE</div>
 <div id="hud">
  <div class="pill coinPill"><small>🪙 COIN</small><b id="coinCount">0</b><small>DIKUTIP</small></div>
- <div class="pill speedPill"><small>HAD KELAJUAN</small><svg class="speedDial" viewBox="0 0 100 60" aria-label="Meter kelajuan"><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#38506d" stroke-width="7" stroke-linecap="round"/><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="url(#speedGrad)" stroke-width="3" stroke-linecap="round"/><defs><linearGradient id="speedGrad"><stop stop-color="#29e7ff"/><stop offset=".6" stop-color="#ffd66b"/><stop offset="1" stop-color="#ff4e73"/></linearGradient></defs><g id="speedNeedle" class="speedNeedle" transform="rotate(-90 50 50)"><path d="M50 50 L50 13" stroke="#ff667e" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#fff"/></g><text x="9" y="59" fill="#8faecf" font-size="7">0</text><text x="50" y="9" fill="#8faecf" font-size="7" text-anchor="middle">130</text><text x="91" y="59" fill="#8faecf" font-size="7" text-anchor="end">260</text></svg><b id="speed" class="speedValue">0</b> <small class="speedUnit">KM/J</small></div>
+ <div class="pill speedPill"><small>HAD KELAJUAN</small><svg class="speedDial" viewBox="0 0 100 60" aria-label="Meter kelajuan"><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#38506d" stroke-width="7" stroke-linecap="round"/><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="url(#speedGrad)" stroke-width="3" stroke-linecap="round"/><defs><linearGradient id="speedGrad"><stop stop-color="#29e7ff"/><stop offset=".6" stop-color="#ffd66b"/><stop offset="1" stop-color="#ff4e73"/></linearGradient></defs><g id="speedNeedle" class="speedNeedle" transform="rotate(-90 50 50)"><path d="M50 50 L50 17" stroke="#ff667e" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#fff"/></g><text x="9" y="59" fill="#8faecf" font-size="7">0</text><text x="50" y="9" fill="#8faecf" font-size="7" text-anchor="middle">130</text><text x="91" y="59" fill="#8faecf" font-size="7" text-anchor="end">260</text></svg><b id="speed" class="speedValue">0</b> <small class="speedUnit">KM/J</small></div>
  <div class="pill"><small>MASA</small><b id="timer">00:00</b></div>
  <div class="pill"><small>LAP</small><b id="lap">1/1</b></div>
  <div class="pill"><small>SOALAN</small><b id="cp">0/9</b></div>
@@ -1111,16 +1111,12 @@ function animate(){requestAnimationFrame(animate);
  // Tiada had kelajuan maksimum: selagi minyak ditekan, kelajuan terus meningkat.
  // Pecutan konsisten supaya peningkatan terasa lancar dan boleh dijangka.
  if(keys.brake){
-  // Brek memberi nyahpecutan yang lebih kuat daripada sekadar melepaskan minyak.
-  speed=Math.max(0,speed-(65+speed*1.1)*stepDt);
+  speed=Math.max(0,speed-34*stepDt);
  }else if(keys.gas){
-  // Tiada had kelajuan maksimum ketika minyak ditekan.
   speed+=22*stepDt;
  }else{
-  // Lepas minyak: rintangan udara dan geseran memperlahankan kereta dengan jelas.
-  // Nyahpecutan berkadar dengan kelajuan supaya kereta tidak terus meluncur laju.
-  speed=Math.max(0,speed-(5+speed*0.8)*stepDt);
-  if(speed<0.5)speed=0;
+  // Lepas minyak: kereta meluncur, kemudian kehilangan kelajuan perlahan-lahan.
+  speed=Math.max(0,speed-(0.65+speed*0.0015)*stepDt);
  }
  // Sentuhan tidak memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
