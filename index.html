@@ -141,7 +141,7 @@ function updateSpectatorCamera(dt){
  }
  const targetX=(minX+maxX)/2,targetZ=(minZ+maxZ)/2;
  const aspect=innerWidth/Math.max(1,innerHeight);
- const needed=Math.max(320,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*1.32+36;
+ const needed=Math.max(100,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*1.12+18;
  if(!spectatorCameraReady){
   spectatorCenter.set(targetX,0,targetZ);spectatorHalfHeight=needed;spectatorCameraReady=true;
  }else{
