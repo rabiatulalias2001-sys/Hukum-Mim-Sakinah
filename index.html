@@ -254,6 +254,64 @@ body.spectator #leaderboardPanel::before{
  body.spectator #broadcastMeta{top:67px;gap:6px;padding:5px 8px;font-size:6px;letter-spacing:.8px}
 }
 
+
+/* FIX PAPARAN GURU: elak butang MULA bertindih dengan panel kiri */
+body.spectator #hostStart{
+ position:fixed!important;
+ left:50%!important;right:auto!important;top:116px!important;
+ transform:translateX(-50%)!important;
+ z-index:45!important;
+ width:auto!important;min-width:205px!important;
+ margin:0!important;padding:12px 25px!important;
+ border:1px solid #9df8ff!important;border-radius:999px!important;
+ color:#031426!important;font-size:14px!important;font-weight:1000!important;
+ letter-spacing:1px!important;
+ background:linear-gradient(105deg,#27e8ef,#5b8cff 75%,#8a70ff)!important;
+ box-shadow:0 0 14px #00eaff88,0 0 34px #347dff55,inset 0 1px #ffffff99!important;
+ cursor:pointer!important;
+}
+body.spectator #hostStart:hover{
+ filter:brightness(1.12);box-shadow:0 0 20px #00eaffbb,0 0 42px #347dff88!important;
+}
+body.spectator #answerMonitor{
+ top:104px!important;
+}
+body.spectator #answerMonitor .monitorHead,
+body.spectator #leaderboardPanel .leaderHead{
+ min-height:24px;letter-spacing:1px;
+}
+body.spectator #answerRows{
+ min-height:120px;
+}
+body.spectator #answerRows>small{
+ display:block;margin-top:26px;padding:18px 10px;text-align:center;
+ border:1px dashed #4c8da966;border-radius:12px;
+ color:#9dbbd5;line-height:1.7;
+ background:linear-gradient(135deg,#0b2440aa,#101b35aa);
+}
+body.spectator #leaderRows .leaderEmpty{
+ margin-top:22px!important;padding:20px 10px!important;
+ border:1px dashed #4c8da966!important;border-radius:12px!important;
+ background:linear-gradient(135deg,#0b2440aa,#101b35aa)!important;
+ line-height:1.7;
+}
+body.spectator #answerMonitor,
+body.spectator #leaderboardPanel{
+ background:linear-gradient(155deg,#07172df5,#0b1c36f2 55%,#101b3cf5)!important;
+}
+body.spectator #game::after{
+ background:
+ radial-gradient(ellipse at 50% 48%,#0b8bb51a 0%,transparent 47%),
+ radial-gradient(ellipse at center,transparent 42%,#02081722 100%),
+ repeating-linear-gradient(0deg,#ffffff03 0px,#ffffff03 1px,transparent 1px,transparent 5px)!important;
+}
+@media(max-width:700px){
+ body.spectator #hostStart{
+  top:103px!important;min-width:150px!important;padding:9px 15px!important;
+  font-size:11px!important;
+ }
+}
+
 </style>
 </head>
 <body>
