@@ -445,9 +445,9 @@ function updateSpectatorCamera(dt){
  spectatorCamera.lookAt(spectatorCenter.x,0,spectatorCenter.z);
  spectatorCamera.updateProjectionMatrix();
 }
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.65;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x050817,1);document.querySelector('#game').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.0));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.65;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x050817,1);document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd5f1ff,0x52627a,4.0));const fillLight=new THREE.DirectionalLight(0xffe2b8,1.35);fillLight.position.set(80,45,120);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xb9dcff,2.25);sun.position.set(-40,100,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.bias=-.00018;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xb9dcff,2.25);sun.position.set(-40,100,25);sun.castShadow=true;sun.shadow.mapSize.set(768,768);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.bias=-.00018;scene.add(sun);
 const cityGlow=new THREE.PointLight(0x164dff,85,900);cityGlow.position.set(0,95,-1800);scene.add(cityGlow);
 const magentaGlow=new THREE.PointLight(0xff168f,65,800);magentaGlow.position.set(90,65,-3800);scene.add(magentaGlow);
 const M=(c,metal=0,rough=.5)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
@@ -1042,27 +1042,27 @@ function showFinalRanking(){
 $('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 renderer.shadowMap.needsUpdate=true;const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),1/30);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),1/60);
  if(active&&!isHost&&!paused){
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
  // Pecutan dan brek beransur-ansur supaya kereta tidak terasa tersentak.
  const targetSpeed=penaltyActive||keys.brake?0:(keys.gas?48:0);
- const speedResponse=penaltyActive?8.0:(keys.brake?10.0:(keys.gas?3.8:1.35));
+ const speedResponse=penaltyActive?8.0:(keys.brake?10.0:(keys.gas?4.5:1.65));
  speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,dt);
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,12.0,dt);
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,14.0,dt);
  const sampleStep=0.0015;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
  const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
  // Kelajuan lebih tinggi memberi respons stereng lebih kuat, namun ada had supaya mudah dikawal.
- const steeringVelocity=smoothSteer*(3.25+speed*.082);
+ const steeringVelocity=smoothSteer*(3.5+speed*.085);
  const curveDrift=-curveRight*(speed/72)*(speed/72)*58;
  const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-8.2,8.2);
- lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,9.0,dt);
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,10.5,dt);
  lateral+=lateralVelocity*dt;
  raceSeconds+=dt;
  progress=Math.min(.985,progress+(speed/48)*(dt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
