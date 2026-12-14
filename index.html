@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RACING HUKUM MIM SAKINAH</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050817;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050817;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0;z-index:0;pointer-events:none}canvas{display:block}
 #brand{position:absolute;top:14px;left:17px;font-weight:1000;letter-spacing:2px;color:#73efff;text-shadow:0 0 15px #00cfff}#raceBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:7px 22px;border:1px solid #ffcf6b;border-radius:4px 16px 4px 16px;background:linear-gradient(90deg,#8e173dE8,#211c48E8,#07536bE8);color:#fff1bf;font-size:11px;font-weight:1000;letter-spacing:2px;text-align:center;box-shadow:0 0 18px #ff4c9b66;white-space:nowrap}#raceBanner:before,#raceBanner:after{content:'✦';color:#67edff;margin:0 9px}
 @media(max-width:600px){#raceBanner{top:47px;margin-top:0;font-size:8px;padding:6px 10px;letter-spacing:1px}#hint{top:83px}}
 #hud{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;pointer-events:none;align-items:stretch;z-index:4;width:116px}
@@ -19,13 +19,13 @@
 #raceFlash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8;background:radial-gradient(circle,transparent 10%,#02081799 100%)}#raceFlash span{font-size:clamp(34px,8vw,86px);font-weight:1000;letter-spacing:5px;color:#fff;text-align:center;text-shadow:0 0 12px #fff,0 0 35px #00dfff,0 0 70px #ff3bbd;transform:skew(-8deg)}
 #hud .pill{backdrop-filter:blur(12px);border-color:#67eaff88;box-shadow:0 0 22px #00dfff26,inset 0 0 18px #ffffff08}
 #hint{position:absolute;top:67px;left:50%;transform:translateX(-50%);background:#0c172dcc;padding:7px 12px;border-radius:12px;color:#e4f5ff;font-size:11px;white-space:nowrap}
-#controls{position:absolute;inset:auto 0 18px;display:flex;align-items:end;justify-content:space-between;padding:0 18px;pointer-events:none}
+#controls{position:absolute;inset:auto 0 18px;z-index:11;display:flex;align-items:end;justify-content:space-between;padding:0 18px;pointer-events:none}
 .cluster{display:grid;gap:8px;pointer-events:auto}.steer{grid-template-columns:65px 65px}.pedals{grid-template-columns:75px 75px}
 .ctrl{height:62px;border:1px solid #9beeff99;border-radius:17px;background:linear-gradient(145deg,#1c3a5ddd,#101c31ee);color:white;font-size:24px;font-weight:900;box-shadow:0 5px 15px #0007;touch-action:none;user-select:none}
 .ctrl:active,.ctrl.down{background:linear-gradient(145deg,#00c9ed,#387bff);color:#071321;transform:scale(.97)}
 .ctrl span{display:block;font-size:9px;letter-spacing:1px;margin-top:1px}
-#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050916aa;backdrop-filter:blur(7px)}
-.panel{width:min(91vw,520px);background:linear-gradient(145deg,#142746f5,#0b1225f5);border:1px solid #5deaff88;border-radius:24px;padding:27px;text-align:center;box-shadow:0 20px 70px #0009}
+#overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#050916aa;backdrop-filter:blur(7px);pointer-events:auto}
+.panel{position:relative;z-index:11;pointer-events:auto;width:min(91vw,520px);background:linear-gradient(145deg,#142746f5,#0b1225f5);border:1px solid #5deaff88;border-radius:24px;padding:27px;text-align:center;box-shadow:0 20px 70px #0009}
 .panel h1{color:#68efff;letter-spacing:2px;margin:0 0 9px}.panel p{color:#d8e7ff;line-height:1.5}
 .main{border:0;border-radius:14px;background:linear-gradient(90deg,#00c8e8,#537cff);color:#06101e;padding:13px 24px;font-weight:1000;font-size:16px;cursor:pointer}
 #count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:min(22vw,140px);font-weight:1000;color:white;text-shadow:0 0 35px #00dfff;pointer-events:none}
@@ -39,11 +39,11 @@
 @media(max-width:600px){#question{top:100px;padding:10px;width:96vw}#answers{gap:5px}#answers .laneChoice{padding:6px 3px;min-height:50px;font-size:10px}#qtext{font-size:13px}}
 @media(max-width:600px){#hud{left:7px;top:50%;transform:translateY(-50%);width:82px;gap:6px}.speedPill{min-width:0;padding:4px 4px 6px}.speedDial{width:66px;height:38px}.coinPill{padding:7px 4px!important}.pill{min-width:0;padding:6px 5px}.pill small{font-size:7px}.pill b{font-size:13px}.speedValue{font-size:14px!important}#raceFlash span{letter-spacing:2px}.miniHud{top:145px;right:6px;width:166px;padding:7px;font-size:9px}.miniHud canvas{height:90px}.miniCar{grid-template-columns:19px 1fr 32px;font-size:9px}#brand{font-size:11px}.pill{min-width:68px;padding:7px 8px}.pill b{font-size:15px}#hint{top:60px;font-size:9px}.ctrl{height:57px}.steer{grid-template-columns:58px 58px}.pedals{grid-template-columns:67px 67px}.answers{grid-template-columns:1fr}}
 body.spectator #controls{display:none}body.spectator #hint{display:none}body.spectator #hud{opacity:.75}
-#answerMonitor{display:none;position:absolute;right:14px;top:400px;width:min(390px,36vw);max-height:calc(100vh - 420px);overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:6;font-size:11px;pointer-events:auto}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:430px;right:6px;width:min(260px,52vw);max-height:calc(100vh - 450px);padding:8px;font-size:9px}}
+#answerMonitor{display:none;position:absolute;z-index:15;right:14px;top:400px;width:min(390px,36vw);max-height:calc(100vh - 420px);overflow:auto;padding:12px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:16px;box-shadow:0 0 24px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);z-index:6;font-size:11px;pointer-events:auto}#answerMonitor .monitorHead{display:flex;justify-content:space-between;align-items:center;color:#9df5ff;font-weight:1000;letter-spacing:1px;margin-bottom:8px}#answerMonitor .monitorQuestion{color:#eaf7ff;font-size:10px;line-height:1.45;padding:7px;background:#ffffff0d;border-radius:8px;margin-bottom:8px;white-space:pre-line}#answerMonitor .answerRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #ffffff20}#answerMonitor .answerName{font-weight:900;color:#fff}#answerMonitor .answerDetail{color:#b8cce4;font-size:10px;margin-top:3px;line-height:1.35}#answerMonitor .answerState{font-weight:1000;font-size:9px;text-align:right}#answerMonitor .pending{color:#ffd66b}#answerMonitor .correct{color:#61f0b2}#answerMonitor .wrong{color:#ff8195}@media(max-width:700px){#answerMonitor{top:430px;right:6px;width:min(260px,52vw);max-height:calc(100vh - 450px);padding:8px;font-size:9px}}
 
 /* Kawalan muzik guru yang kompak di bawah skrin */
 body.spectator #teacherMusic{
-  position:absolute!important;left:50%!important;right:auto!important;top:auto!important;
+  position:absolute!important;z-index:20!important;left:50%!important;right:auto!important;top:auto!important;
   bottom:12px!important;transform:translateX(-50%);display:flex!important;
   align-items:center;gap:7px;width:auto;min-width:0!important;max-width:calc(100vw - 24px);
   padding:5px 8px!important;border-radius:999px!important;white-space:nowrap;z-index:20;
@@ -59,7 +59,7 @@ body.spectator #musicVolume{width:85px!important}
 }
 
 
-#teacherLobbyPanel{display:none;position:absolute;left:16px;top:145px;z-index:9;width:min(300px,calc(100vw - 32px));padding:12px 14px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:15px;box-shadow:0 0 22px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);color:#eaf7ff}
+#teacherLobbyPanel{display:none;position:absolute;z-index:16;left:16px;top:145px;z-index:9;width:min(300px,calc(100vw - 32px));padding:12px 14px;background:linear-gradient(145deg,#071329f2,#111a35f2);border:1px solid #65eaff;border-radius:15px;box-shadow:0 0 22px #00cfff33,0 12px 35px #0009;backdrop-filter:blur(12px);color:#eaf7ff}
 #teacherLobbyPanel .teacherPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9df5ff;font-size:10px;font-weight:1000;letter-spacing:1px;margin-bottom:8px}
 #teacherLobbyPanel .teacherCode{font-size:25px;font-weight:1000;letter-spacing:5px;text-align:center;color:#fff1a8;padding:8px;margin:6px 0;background:#ffffff0c;border:1px dashed #ffdc78;border-radius:10px}
 #teacherLobbyPanel .teacherHelp{font-size:10px;line-height:1.4;color:#b8cce4;margin:5px 0 8px}
