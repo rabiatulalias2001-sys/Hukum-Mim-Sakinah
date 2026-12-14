@@ -166,7 +166,7 @@ body.spectator #leaderboardPanel .leaderRow{padding:11px 8px!important;margin-to
 body.spectator #leaderboardPanel .leaderRank{font-size:22px!important}
 body.spectator #leaderboardPanel .leaderName{font-size:11px!important}
 body.spectator #leaderboardPanel .leaderPct{font-size:10px!important}
-body.spectator #hostStart{display:none!important}
+body.spectator #hostStart{display:block!important}
 body.spectator #teacherLobbyPanel{display:none!important}
 body.spectator #teacherMusic{
  position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:10px!important;
@@ -205,6 +205,55 @@ body.spectator #overtakeToast{top:18%!important}
  body.spectator #musicVolume{width:55px!important}
 }
 
+
+/* ESPORTS BROADCAST UPGRADE - visual only; preserves game logic */
+body.spectator #game::after{
+ content:"";position:fixed;inset:0;z-index:3;pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 48%,#02081738 100%),
+ repeating-linear-gradient(0deg,#ffffff04 0px,#ffffff04 1px,transparent 1px,transparent 5px);
+}
+body.spectator #brand{
+ text-shadow:0 0 8px #48eaff,0 0 22px #00bfff88,0 2px 5px #000;
+ letter-spacing:3px!important;
+}
+body.spectator #teacherViewTag{
+ border:1px solid #8df5ff!important;
+ box-shadow:0 0 12px #00dfff66,inset 0 0 12px #00dfff22!important;
+}
+#broadcastMeta{display:none}
+body.spectator #broadcastMeta{
+ display:flex;position:fixed;z-index:34;left:50%;top:78px;transform:translateX(-50%);
+ align-items:center;justify-content:center;gap:11px;white-space:nowrap;
+ padding:6px 13px;border:1px solid #4bcce866;border-radius:999px;
+ background:linear-gradient(90deg,#071329eF,#102b45ed,#071329eF);
+ color:#a9c9e8;font-size:8px;font-weight:900;letter-spacing:1.5px;
+ box-shadow:0 0 22px #00bfff22,inset 0 0 12px #00dfff12;
+}
+#broadcastMeta .broadcastLive{color:#ff8797;display:flex;align-items:center;gap:6px}
+#broadcastMeta .broadcastLive i{
+ width:7px;height:7px;border-radius:50%;background:#ff405f;
+ box-shadow:0 0 9px #ff405f;animation:broadcastPulse 1.15s infinite;
+}
+#broadcastMeta .broadcastDivider{height:10px;width:1px;background:#47718c}
+@keyframes broadcastPulse{50%{opacity:.35;transform:scale(.75)}}
+body.spectator #answerMonitor,body.spectator #leaderboardPanel{
+ border-color:#53e8ff!important;
+ box-shadow:0 0 0 1px #36cfff22,0 0 26px #00cfff30,0 14px 40px #000b!important;
+}
+body.spectator #answerMonitor .monitorHead,
+body.spectator #leaderboardPanel .leaderHead{
+ text-shadow:0 0 10px #00dfff55;
+}
+body.spectator #answerMonitor::before,
+body.spectator #leaderboardPanel::before{
+ content:"";display:block;height:2px;margin:-13px -13px 10px;
+ background:linear-gradient(90deg,transparent,#50eaff,#b1faff,#50eaff,transparent);
+ opacity:.9;
+}
+@media(max-width:700px){
+ body.spectator #broadcastMeta{top:67px;gap:6px;padding:5px 8px;font-size:6px;letter-spacing:.8px}
+}
+
 </style>
 </head>
 <body>
@@ -219,6 +268,7 @@ body.spectator #overtakeToast{top:18%!important}
 </div>
 <div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE DATA</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0</b></div><div id="miniCars"></div></div>
 <div id="teacherViewTag" style="display:none;position:absolute;left:16px;top:82px;z-index:7;padding:8px 12px;border:1px solid #67eaff;background:#071329eF;border-radius:12px;color:#9df5ff;font-size:11px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 18px #00cfff33">● LIVE GRAND PRIX</div>
+<div id="broadcastMeta" aria-hidden="true"><span class="broadcastLive"><i></i> LIVE BROADCAST</span><span class="broadcastDivider"></span><span>TAJWID CHALLENGE</span><span class="broadcastDivider"></span><span>RACE CONTROL</span></div>
 <div id="leaderboardPanel" aria-live="polite">
  <div class="leaderHead"><span>🏁 KEDUDUKAN RACER</span><span id="leaderCount">0/5</span></div>
  <div class="leaderSub">KEMAS KINI SECARA LANGSUNG</div>
