@@ -1042,30 +1042,34 @@ function showFinalRanking(){
 $('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 renderer.shadowMap.needsUpdate=true;const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),1/60);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),0.05);
+ // Simulasi kawalan dipecahkan kepada langkah kecil supaya konsisten walaupun FPS berubah.
+ const physicsSteps=Math.max(1,Math.ceil(dt/(1/120)));
+ const stepDt=dt/physicsSteps;
+ for(let physicsStep=0;physicsStep<physicsSteps;physicsStep++){
  if(active&&!isHost&&!paused){
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
  const penaltyActive=performance.now()<penaltyUntil;
  // Pecutan dan brek beransur-ansur supaya kereta tidak terasa tersentak.
  const targetSpeed=penaltyActive||keys.brake?0:(keys.gas?48:0);
  const speedResponse=penaltyActive?8.0:(keys.brake?10.0:(keys.gas?4.5:1.65));
- speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,dt);
+ speed=THREE.MathUtils.damp(speed,targetSpeed,speedResponse,stepDt);
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,14.0,dt);
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,18.0,stepDt);
  const sampleStep=0.0015;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
  const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
  // Kelajuan lebih tinggi memberi respons stereng lebih kuat, namun ada had supaya mudah dikawal.
- const steeringVelocity=smoothSteer*(3.5+speed*.085);
+ const steeringVelocity=smoothSteer*(4.4+speed*.095);
  const curveDrift=-curveRight*(speed/72)*(speed/72)*58;
- const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-8.2,8.2);
- lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,10.5,dt);
- lateral+=lateralVelocity*dt;
- raceSeconds+=dt;
- progress=Math.min(.985,progress+(speed/48)*(dt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
+ const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-9.2,9.2);
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,12.5,stepDt);
+ lateral+=lateralVelocity*stepDt;
+ raceSeconds+=stepDt;
+ progress=Math.min(.985,progress+(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
  checkTrackCollisions();
  // Kutip syiling apabila kereta menghampiri kedudukan syiling di lorong yang sama.
  for(let ci=0;ci<coinObjects.length;ci++){
@@ -1079,6 +1083,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=(asked+1)*QUESTION_INTERVAL)question();
  if(asked>=TOTAL_QUESTIONS&&!questionLock&&active)finish();
  }
+ } // tamat substeps fizik
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
  if(demoMode&&active){
   for(let i=1;i<5;i++){
