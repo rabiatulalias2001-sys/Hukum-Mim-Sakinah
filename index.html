@@ -847,7 +847,7 @@ bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
 addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));});
-let progress=0,lateral=0,lateralVelocity=0,speed=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=20;
+let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=20;
 let penaltyUntil=0,spinAngle=0,finishedAt=0,raceStartedAt=0,finishDurationMs=0,raceScoreMs=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
@@ -937,7 +937,7 @@ async function enterRoom(code,host,uid){
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
   const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);progress=startProgressForSlot(slot);
-  await set(playerRef,{uid,name:playerName,slot,progress,lateral,speed:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
+  await set(playerRef,{uid,name:playerName,slot,progress,lateral,speed:0,headingOffset:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
  }
  onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){$('#teacherLobbyPanel').style.display='none';$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
  onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});
@@ -971,7 +971,7 @@ function startDemo(){
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
 function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='flex';$('#raceFlashText').textContent='1 LAP · 9 SOALAN';setTimeout(()=>$('#raceFlash').style.display='none',1250);let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='GO!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
-function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
+function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
  if(!audioCtx)return;
  try{
@@ -1148,27 +1148,31 @@ function animate(){requestAnimationFrame(animate);
  // Sentuhan tidak memaksa kereta berhenti mengejut.
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,9.5,stepDt);
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,10.5,stepDt);
  const sampleStep=0.003;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
- // Ukur perubahan arah sebenar pada lengkung, bukan nilai silang yang terlalu kecil.
+ // Perubahan arah jalan digunakan untuk mengira berapa banyak stereng perlu
+ // dipusing bagi mengikut selekoh. Kereta TIDAK lagi dipaksa mengikut laluan.
  const curveCross=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
  const curveDot=THREE.MathUtils.clamp(tangentBefore.dot(tangentAfter),-1,1);
  const turnAngle=Math.atan2(curveCross,curveDot);
- const curveRadiusFactor=Math.abs(turnAngle)/(Math.max(1,trackLength*sampleStep*2));
- // Kelajuan tinggi tanpa input stereng menyebabkan daya hanyutan keluar selekoh.
  const speedFeel=Math.sqrt(Math.max(0,speed));
- const steeringVelocity=smoothSteer*(5.8+speedFeel*.52);
- const driftStrength=Math.min(19,speed*speed*curveRadiusFactor*.12);
- const curveDrift=-Math.sign(curveCross)*driftStrength;
- // Jika pemain tidak membetulkan arah, kereta akan bergerak ke luar selekoh.
- const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-19,19);
- lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,6.2,stepDt);
- lateral+=lateralVelocity*stepDt;
+ const steeringRate=smoothSteer*(1.15+Math.min(0.85,speedFeel*.075));
+ const forwardStep=(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL));
+ const curveRotation=turnAngle*(forwardStep/(sampleStep*2));
+ // Heading relatif kepada arah jalan: tanpa stereng, kereta terus mengikut
+ // arah badannya sendiri dan akan hanyut keluar apabila jalan membelok.
+ headingOffset=THREE.MathUtils.clamp(headingOffset+(steeringRate-curveRotation)*stepDt,-1.25,1.25);
+ const forwardFactor=Math.cos(headingOffset);
+ const sideFactor=Math.sin(headingOffset);
+ const actualProgressStep=forwardStep*forwardFactor;
+ const lateralStep=speed*sideFactor*0.19*stepDt;
+ lateralVelocity=lateralStep/stepDt;
+ lateral+=lateralStep;
  raceSeconds+=stepDt;
- progress=Math.min(.985,progress+(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL)));
+ progress=Math.max(0,Math.min(.985,progress+actualProgressStep));
  checkTrackCollisions();
  speed=Math.min(400/3.6,speed);
  // Kutip syiling apabila kereta menghampiri kedudukan syiling di lorong yang sama.
@@ -1206,7 +1210,7 @@ function animate(){requestAnimationFrame(animate);
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?10.5:6.5));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,7.5,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.014:0,7,dt);}
+ const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?10.5:6.5));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)+(isMe?headingOffset:0)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,7.5,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.014:0,7,dt);}
  let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*3.8));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*4.2));camera.fov=THREE.MathUtils.damp(camera.fov,64+viewSpeed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(cameraLookTarget);
  const kmh=Math.round(speed*3.6);$('#speed').textContent=isHost?'—':kmh;$('#speedNeedle').setAttribute('transform',`rotate(${isHost?-90:(-90+Math.min(400,kmh)/400*180)} 50 50)`);$('#timer').textContent=isHost?'—':`${String(Math.floor(raceSeconds/60)).padStart(2,'0')}:${String(Math.floor(raceSeconds%60)).padStart(2,'0')}`;$('#lap').textContent=isHost?'—':`${Math.min(TOTAL_LAPS,Math.floor(progress)+1)}/${TOTAL_LAPS}`;$('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;updateEngineSound();if(isHost){
   const liveList=Object.values(playersCache||{});
