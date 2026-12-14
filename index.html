@@ -233,7 +233,8 @@ body.spectator #arenaLightFX{
 #arenaLightFX{display:none}
 body.spectator #arenaLightFX:before,
 body.spectator #arenaLightFX:after{
- content:"";position:absolute;top:14%;bottom:10%;width:10px;
+ content:"";position:absolute;top:50%;bottom:auto;height:68%;width:10px;
+ transform:translateY(-50%);
  background:linear-gradient(180deg,transparent,#a9faff,#26dfff88,transparent);
  filter:blur(5px);opacity:.7;
  box-shadow:0 0 18px 5px #27dfff66,0 0 55px 15px #159dff22;
@@ -241,7 +242,7 @@ body.spectator #arenaLightFX:after{
 }
 body.spectator #arenaLightFX:before{left:23.2%}
 body.spectator #arenaLightFX:after{right:23.2%;background:linear-gradient(180deg,transparent,#ffd0f0,#ff5cba88,transparent);box-shadow:0 0 18px 5px #ff5cba66,0 0 55px 15px #ff339922;animation-delay:1.4s}
-@keyframes arenaPulse{0%{opacity:.35;transform:scaleY(.82)}100%{opacity:.9;transform:scaleY(1.08)}}
+@keyframes arenaPulse{0%{opacity:.35;transform:translateY(-50%) scaleY(.82)}100%{opacity:.9;transform:translateY(-50%) scaleY(1.08)}}
 body.spectator #hostStart[hidden]{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
 /* ESPORTS BROADCAST UPGRADE - visual only; preserves game logic */
@@ -292,6 +293,23 @@ body.spectator #leaderboardPanel::before{
  body.spectator #broadcastMeta{top:67px;gap:6px;padding:5px 8px;font-size:6px;letter-spacing:.8px}
 }
 
+
+/* CENTRAL BROADCAST HUD - elemen tambahan di ruang tengah */
+#trackTelemetry{display:none}
+body.spectator #trackTelemetry{
+ display:flex;position:fixed;z-index:33;left:50%;top:112px;transform:translateX(-50%);
+ align-items:center;justify-content:center;gap:10px;white-space:nowrap;
+ padding:7px 14px;border:1px solid #63eaff55;border-radius:999px;
+ color:#b9d9f0;background:linear-gradient(90deg,#071329d9,#10304be8,#071329d9);
+ box-shadow:0 0 22px #00cfff20,inset 0 0 12px #00dfff12;
+ font-size:8px;font-weight:900;letter-spacing:1.25px;backdrop-filter:blur(9px);
+}
+#trackTelemetry .telemetryLive{display:flex;align-items:center;gap:6px;color:#8ff6ff}
+#trackTelemetry .telemetryLive i{width:6px;height:6px;border-radius:50%;background:#55f0c0;box-shadow:0 0 9px #55f0c0;animation:broadcastPulse 1.2s infinite}
+#trackTelemetry .telemetryDivider{width:1px;height:10px;background:#47718c}
+@media(max-width:700px){
+ body.spectator #trackTelemetry{top:98px;gap:6px;padding:5px 8px;font-size:6px;letter-spacing:.7px}
+}
 
 /* FIX PAPARAN GURU: elak butang MULA bertindih dengan panel kiri */
 body.spectator #hostStart{
@@ -365,6 +383,11 @@ body.spectator #game::after{
 </div>
 <div class="miniHud" id="racePlayers" style="display:none"><div class="miniHead"><span>LIVE RACE DATA</span><b id="activeRoom">----</b></div><canvas id="miniMap" width="280" height="170"></canvas><div class="miniSub">KEDUDUKAN LANGSUNG <b id="activeCount">0</b></div><div id="miniCars"></div></div>
 <div id="teacherViewTag" style="display:none;position:absolute;left:16px;top:82px;z-index:7;padding:8px 12px;border:1px solid #67eaff;background:#071329eF;border-radius:12px;color:#9df5ff;font-size:11px;font-weight:1000;letter-spacing:1px;box-shadow:0 0 18px #00cfff33">● LIVE GRAND PRIX</div>
+<div id="trackTelemetry" aria-hidden="true">
+ <span class="telemetryLive"><i></i> TRACK FEED LIVE</span>
+ <span class="telemetryDivider"></span><span>3D CIRCUIT</span>
+ <span class="telemetryDivider"></span><span>STEER TO STAY ON TRACK</span>
+</div>
 <div id="broadcastMeta" aria-hidden="true"><span class="broadcastLive"><i></i> LIVE BROADCAST</span><span class="broadcastDivider"></span><span>TAJWID CHALLENGE</span><span class="broadcastDivider"></span><span>RACE CONTROL</span></div>
 <div id="leaderboardPanel" aria-live="polite">
  <div class="leaderHead"><span>🏁 KEDUDUKAN RACER</span><span id="leaderCount">0/5</span></div>
@@ -651,10 +674,12 @@ function checkTrackCollisions(){
  const edgeLimit=roadWidth/2-2.15;
  if(Math.abs(lateral)>=edgeLimit){
   const side=Math.sign(lateral)||1;
-  lateral=side*edgeLimit;lateralVelocity=0;smoothSteer=0;
+  // Jangan kunci kereta pada garisan. Benarkan ia keluar dari permukaan litar.
+  // Di luar litar, kereta kehilangan kelajuan sehingga pemain mengawal semula stereng.
+  speed=Math.max(0,speed-26*(1/120));
   if(barrierContactSide!==side){
    barrierContactSide=side;
-   impact('barrier','💥 DI HUJUNG LITAR!',false);
+   impact('barrier','💥 TERBABAS! KEMBALI KE LITAR!',false);
   }
   return;
  }else{
@@ -1132,9 +1157,11 @@ function animate(){requestAnimationFrame(animate);
  // Kelajuan lebih tinggi memberi respons stereng lebih kuat, namun ada had supaya mudah dikawal.
  const speedFeel=Math.sqrt(Math.max(0,speed));
  const steeringVelocity=smoothSteer*(4.8+speedFeel*.42);
- const curveLoad=speed/(speed+95);
- const curveDrift=-curveRight*curveLoad*curveLoad*58;
- const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-8.6,8.6);
+ const curveLoad=speed/(speed+55);
+ // Daya selekoh meningkat mengikut kelajuan. Tanpa membetulkan stereng,
+ // kereta akan hanyut ke luar selekoh dan boleh terbabas.
+ const curveDrift=-curveRight*curveLoad*curveLoad*520;
+ const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-12.5,12.5);
  lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,6.2,stepDt);
  lateral+=lateralVelocity*stepDt;
  raceSeconds+=stepDt;
