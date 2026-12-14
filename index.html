@@ -676,7 +676,7 @@ function checkTrackCollisions(){
   const side=Math.sign(lateral)||1;
   // Jangan kunci kereta pada garisan. Benarkan ia keluar dari permukaan litar.
   // Di luar litar, kereta kehilangan kelajuan sehingga pemain mengawal semula stereng.
-  speed=Math.max(0,speed-26*(1/120));
+  speed=Math.max(0,speed-48*(1/120));
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 TERBABAS! KEMBALI KE LITAR!',false);
@@ -1149,19 +1149,22 @@ function animate(){requestAnimationFrame(animate);
  // Stereng responsif tetapi beransur-ansur: cepat menyahut input, lembut ketika dilepaskan.
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,9.5,stepDt);
- const sampleStep=0.0015;
+ const sampleStep=0.003;
  const trackT=progress%1;
  const tangentBefore=at(Math.max(0,trackT-sampleStep)).tan;
  const tangentAfter=at(Math.min(.9999,trackT+sampleStep)).tan;
- const curveRight=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
- // Kelajuan lebih tinggi memberi respons stereng lebih kuat, namun ada had supaya mudah dikawal.
+ // Ukur perubahan arah sebenar pada lengkung, bukan nilai silang yang terlalu kecil.
+ const curveCross=tangentBefore.x*tangentAfter.z-tangentBefore.z*tangentAfter.x;
+ const curveDot=THREE.MathUtils.clamp(tangentBefore.dot(tangentAfter),-1,1);
+ const turnAngle=Math.atan2(curveCross,curveDot);
+ const curveRadiusFactor=Math.abs(turnAngle)/(Math.max(1,trackLength*sampleStep*2));
+ // Kelajuan tinggi tanpa input stereng menyebabkan daya hanyutan keluar selekoh.
  const speedFeel=Math.sqrt(Math.max(0,speed));
- const steeringVelocity=smoothSteer*(4.8+speedFeel*.42);
- const curveLoad=speed/(speed+55);
- // Daya selekoh meningkat mengikut kelajuan. Tanpa membetulkan stereng,
- // kereta akan hanyut ke luar selekoh dan boleh terbabas.
- const curveDrift=-curveRight*curveLoad*curveLoad*520;
- const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-12.5,12.5);
+ const steeringVelocity=smoothSteer*(5.8+speedFeel*.52);
+ const driftStrength=Math.min(19,speed*speed*curveRadiusFactor*.12);
+ const curveDrift=-Math.sign(curveCross)*driftStrength;
+ // Jika pemain tidak membetulkan arah, kereta akan bergerak ke luar selekoh.
+ const targetLateralVelocity=THREE.MathUtils.clamp(steeringVelocity+curveDrift,-19,19);
  lateralVelocity=THREE.MathUtils.damp(lateralVelocity,targetLateralVelocity,6.2,stepDt);
  lateral+=lateralVelocity*stepDt;
  raceSeconds+=stepDt;
