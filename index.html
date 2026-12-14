@@ -866,7 +866,7 @@ function drawMiniMap(list=Object.values(playersCache||{})){
  const [sx,sy]=xy(at(0).p);c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='left';c.fillText('MULA',sx+7,sy-5);
 }
 
-function renderPlayers(players){playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if($('#teacherPlayerCount'))$('#teacherPlayerCount').textContent=list.length+' PELUMBA';if($('#leaderCount'))$('#leaderCount').textContent=list.length+' RACER';if($('#centerRacerCount'))$('#centerRacerCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=(list.length>0&&!active&&!startTimer)?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
+function renderPlayers(players){captureRemoteMotion(players||{});playersCache=players||{};renderMiniCars();const list=Object.values(playersCache).sort((a,b)=>(a.slot??9)-(b.slot??9));$('#playerList').innerHTML='<b>Pelumba murid: '+list.length+'</b><br>Guru: '+(isHost?'PEMANTAU (tidak berlumba)':'—')+'<br>'+list.map((pl,i)=>(i+1)+'. '+escapeText(pl.name)+(pl.uid===playerId?' (Anda)':'')).join('<br>')+(list.length?'':'<i>Menunggu pemain menyertai bilik...</i>');$('#activeCount').textContent=String(list.length);if($('#teacherPlayerCount'))$('#teacherPlayerCount').textContent=list.length+' PELUMBA';if($('#leaderCount'))$('#leaderCount').textContent=list.length+' RACER';if($('#centerRacerCount'))$('#centerRacerCount').textContent=String(list.length);if(isHost)$('#hostStart').style.display=(list.length>0&&!active&&!startTimer)?'block':'none';for(const pl of list)ensurePlayerCar(Number(pl.slot)||0).visible=true;playerCars.forEach((model,i)=>{if(!list.some(pl=>Number(pl.slot)===i))model.visible=false;});}
 function renderAnswerMonitor(){
  if(!isHost)return;
  const panel=$('#answerMonitor');if(panel)panel.style.display='block';
@@ -1044,13 +1044,44 @@ function showFinalRanking(){
 $('#createRoom').onclick=createRoom;$('#joinRoom').onclick=joinRoom;$('#hostStart').onclick=hostStart;$('#demoRace').onclick=startDemo;$('#again').onclick=()=>location.reload();
 if(!firebaseReady){status('SETUP DIPERLUKAN: Masukkan konfigurasi Firebase dalam kod sebelum multiplayer digunakan.');$('#createRoom').disabled=true;$('#joinRoom').disabled=true;}
 renderer.shadowMap.needsUpdate=true;const clock=new THREE.Clock();
-const FIXED_STEP=1/120;let physicsAccumulator=0;
+const FIXED_STEP=1/120;let physicsAccumulator=0;let demoUiAccumulator=0;
 let previousProgress=progress,previousLateral=lateral,previousSpeed=speed;
 const cameraLookTarget=new THREE.Vector3();let cameraLookReady=false;
+const remoteMotionHistory=Object.create(null);
+const REMOTE_RENDER_DELAY=130;
+function captureRemoteMotion(players){
+ const receivedAt=performance.now();
+ for(const pl of Object.values(players||{})){
+  if(!pl||!pl.uid||pl.uid===playerId)continue;
+  const key=String(pl.uid),progressValue=Number(pl.progress)||0,lateralValue=Number(pl.lateral)||0;
+  let h=remoteMotionHistory[key];
+  if(!h){h=remoteMotionHistory[key]={previous:null,current:null};}
+  if(h.current&&receivedAt-h.current.time<8){
+   h.current={progress:progressValue,lateral:lateralValue,time:receivedAt};
+  }else{
+   h.previous=h.current||{progress:progressValue,lateral:lateralValue,time:receivedAt};
+   h.current={progress:progressValue,lateral:lateralValue,time:receivedAt};
+  }
+ }
+}
+function getRemoteMotion(pl,now){
+ const h=remoteMotionHistory[String(pl.uid)];
+ if(!h||!h.current)return {progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0};
+ if(!h.previous)return h.current;
+ const renderTime=now-REMOTE_RENDER_DELAY;
+ const span=Math.max(1,h.current.time-h.previous.time);
+ const alpha=THREE.MathUtils.clamp((renderTime-h.previous.time)/span,0,1);
+ return {
+  progress:THREE.MathUtils.lerp(h.previous.progress,h.current.progress,alpha),
+  lateral:THREE.MathUtils.lerp(h.previous.lateral,h.current.lateral,alpha)
+ };
+}
+
 function resetRaceMotionDisplay(){
  // Buang baki fizik dan samakan snapshot supaya tiada kereta 'menyambung'
  // gerakan daripada sesi sebelumnya sebelum perlumbaan bermula.
  physicsAccumulator=0;
+ for(const key of Object.keys(remoteMotionHistory))delete remoteMotionHistory[key];
  previousProgress=progress;
  previousLateral=lateral;
  previousSpeed=speed;
@@ -1116,7 +1147,9 @@ function animate(){requestAnimationFrame(animate);
     if(ai.progress>=.985){ai.finished=true;ai.finishedAt=Date.now();}
    }
   }
-  renderMiniCars();
+  // DOM dan peta demo tidak perlu dibina semula 60 kali sesaat.
+  demoUiAccumulator+=dt;
+  if(demoUiAccumulator>=.16){demoUiAccumulator=0;renderMiniCars();}
  }
  // Interpolasi antara dua langkah fizik tetap supaya kereta tidak melompat
  // apabila kadar bingkai skrin tidak sepadan dengan 120Hz fizik.
@@ -1127,8 +1160,8 @@ function animate(){requestAnimationFrame(animate);
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const rawPr=isMe?renderProgress:(Number(pl.progress)||0),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(Number(pl.lateral)||laneForSlot(slot));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?19:9));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,11,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.018:0,10,dt);}
- let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){viewProgress=Number(leader.progress)||0;viewLateral=Number(leader.lateral)||0;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*5.2));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.5));camera.fov=THREE.MathUtils.damp(camera.fov,64+viewSpeed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(cameraLookTarget);
+ const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);const blend=1-Math.exp(-dt*(isMe?19:9));model.position.lerp(targetPos,blend);const targetRotY=Math.atan2(-tan.x,-tan.z)-(isMe?renderLateral*.015:0);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),9,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,targetRotY,11,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.018:0,10,dt);}
+ let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*5.2));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.5));camera.fov=THREE.MathUtils.damp(camera.fov,64+viewSpeed*.075,5,dt);camera.updateProjectionMatrix();camera.lookAt(cameraLookTarget);
  const kmh=Math.round(speed*3.6);$('#speed').textContent=isHost?'—':kmh;$('#speedNeedle').setAttribute('transform',`rotate(${isHost?-90:(-90+Math.min(260,kmh)/260*180)} 50 50)`);$('#timer').textContent=isHost?'—':`${String(Math.floor(raceSeconds/60)).padStart(2,'0')}:${String(Math.floor(raceSeconds%60)).padStart(2,'0')}`;$('#lap').textContent=isHost?'—':`${Math.min(TOTAL_LAPS,Math.floor(progress)+1)}/${TOTAL_LAPS}`;$('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;updateEngineSound();if(isHost){
   const liveList=Object.values(playersCache||{});
   updateSpectatorCamera(dt);renderer.render(scene,spectatorCamera);
