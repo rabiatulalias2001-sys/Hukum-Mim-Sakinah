@@ -754,8 +754,8 @@ let coinObjects=[],coinTaken=new Set();
 // Syiling emas disusun di sepanjang litar dan boleh dikutip oleh pelumba.
 const coinMat=new THREE.MeshStandardMaterial({color:0xffd34f,metalness:.82,roughness:.2,emissive:0x8a4b00,emissiveIntensity:.45});
 const coinGlow=new THREE.MeshBasicMaterial({color:0xffd34f,transparent:true,opacity:.22});
-for(let i=0;i<162;i++){
- const t=(i+.5)/162,{p,right}=at(t),side=(i%3-1)*5.2;
+for(let i=0;i<324;i++){
+ const t=(i+.5)/324,{p,right}=at(t),side=(i%3-1)*5.2;
  const group=new THREE.Group();
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.18,10,24),coinMat);ring.rotation.x=Math.PI/2;group.add(ring);
  const halo=new THREE.Mesh(new THREE.TorusGeometry(1.12,.055,8,24),coinGlow);halo.rotation.x=Math.PI/2;group.add(halo);
