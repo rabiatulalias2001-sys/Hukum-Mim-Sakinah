@@ -655,15 +655,43 @@ function ensurePlayerCar(slot){
 
 // Tiada kon, lubang atau trafik NPC — litar dikekalkan bersih.
 let collisionCooldownUntil=0,barrierContactSide=0,barrierHitAt=-10000,barrierHitSide=0;
+// Partikel percikan api apabila kereta menghentam divider.
+const barrierSparkGeometry=new THREE.SphereGeometry(.075,6,5);
+const barrierSparkPool=Array.from({length:28},()=>{
+ const material=new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+ const mesh=new THREE.Mesh(barrierSparkGeometry,material);mesh.visible=false;scene.add(mesh);
+ return {mesh,velocity:new THREE.Vector3(),life:0,maxLife:.6};
+});
+function spawnBarrierSparks(side){
+ const {p,right}=at(progress%1);
+ const origin=p.clone().addScaledVector(right,lateral+side*.95).add(new THREE.Vector3(0,.95,0));
+ for(let i=0;i<barrierSparkPool.length;i++){
+  const spark=barrierSparkPool[i];spark.mesh.visible=true;spark.mesh.position.copy(origin);
+  spark.velocity.set(side*(2.8+Math.random()*5.2),2.2+Math.random()*6.2,(Math.random()-.5)*6.5);
+  spark.life=.34+Math.random()*.42;spark.maxLife=spark.life;
+  spark.mesh.scale.setScalar(.65+Math.random()*.9);spark.mesh.material.opacity=.98;
+ }
+}
+function updateBarrierSparks(dt){
+ for(const spark of barrierSparkPool){
+  if(!spark.mesh.visible)continue;
+  spark.life-=dt;
+  if(spark.life<=0){spark.mesh.visible=false;spark.mesh.material.opacity=0;continue;}
+  spark.velocity.y-=13*dt;spark.mesh.position.addScaledVector(spark.velocity,dt);
+  const fade=spark.life/spark.maxLife;spark.mesh.material.opacity=Math.min(1,fade*1.5);
+  spark.mesh.scale.multiplyScalar(Math.max(.94,1-dt*1.7));
+ }
+}
 function wrappedTrackGap(a,b){const d=Math.abs(a-b);return Math.min(d,1-d);}
 function impact(kind,message,flip=false){
  const now=performance.now();if(now<collisionCooldownUntil&&kind!=='barrier')return;
  collisionCooldownUntil=now+(flip?2400:1500);
  if(kind==='barrier'){
   // Hentakan divider: kelajuan jatuh serta-merta dan badan kereta tersentak.
-  speed*=.48;
+  speed*=.35;
   barrierHitAt=now;
   barrierHitSide=Math.sign(lateral)||1;
+  spawnBarrierSparks(barrierHitSide);
  }else{
   speed*=flip?.90:.96;
  }
@@ -998,13 +1026,13 @@ function crashSound(kind='impact'){
   boom.type='sine';boom.frequency.setValueAtTime(kind==='pothole'?72:96,now);
   boom.frequency.exponentialRampToValueAtTime(27,now+.58);
   bf.type='lowpass';bf.frequency.setValueAtTime(210,now);
-  bg.gain.setValueAtTime(.0001,now);bg.gain.exponentialRampToValueAtTime(kind==='pothole'?.9:.72,now+.012);
+  bg.gain.setValueAtTime(.0001,now);bg.gain.exponentialRampToValueAtTime(kind==='pothole'?.9:(kind==='barrier'?.98:.72),now+.012);
   bg.gain.exponentialRampToValueAtTime(.0001,now+.62);
   boom.connect(bf);bf.connect(bg);bg.connect(audioCtx.destination);boom.start(now);boom.stop(now+.64);
   if(noiseBuffer){
    const n=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
    n.buffer=noiseBuffer;f.type='lowpass';f.frequency.setValueAtTime(1800,now);f.frequency.exponentialRampToValueAtTime(260,now+.42);
-   g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='pothole'?.72:.58,now+.014);g.gain.exponentialRampToValueAtTime(.0001,now+.5);
+   g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='pothole'?.72:(kind==='barrier'?.84:.58),now+.014);g.gain.exponentialRampToValueAtTime(.0001,now+.5);
    n.connect(f);f.connect(g);g.connect(audioCtx.destination);n.start(now);n.stop(now+.52);
   }
   const metal=audioCtx.createOscillator(),mg=audioCtx.createGain(),mf=audioCtx.createBiquadFilter();
@@ -1144,6 +1172,7 @@ function animate(){requestAnimationFrame(animate);
  // Fixed timestep: fizik bergerak pada sela masa tetap untuk mengurangkan sentakan apabila FPS berubah.
  const frameDt=Math.min(clock.getDelta(),0.1);
  const dt=Math.min(frameDt,1/30);
+ updateBarrierSparks(dt);
  physicsAccumulator=Math.min(physicsAccumulator+dt,FIXED_STEP*8);
  let physicsSteps=0;
  while(physicsAccumulator>=FIXED_STEP&&physicsSteps<8){
