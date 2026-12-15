@@ -1062,7 +1062,8 @@ function answerQuestion(index){
 }
 function question(){
  if(questionLock||asked>=TOTAL_QUESTIONS)return;
- questionLock=true;questionResolved=false;paused=true;
+ // Soalan dipaparkan sebagai checkpoint sahaja; jam dan fizik perlumbaan terus berjalan.
+ questionLock=true;questionResolved=false;paused=false;
  const q=questions[questionDeck[asked]];publishQuestionStatus(q);$('#questionHead').textContent='CHECKPOINT TAJWID · SOALAN '+(asked+1)+'/'+TOTAL_QUESTIONS;$('#qtext').textContent=q[0];$('#answers').innerHTML='';
  q[1].forEach((a,i)=>{
   const el=document.createElement('button');el.type='button';el.className='laneChoice';
@@ -1095,7 +1096,7 @@ function showFinalRanking(){
  });
  const rows=list.map((p,i)=>{
   const score=Number(p.raceScoreMs)||0;
-  const time=score?` · SKOR ${(score/1000).toFixed(1)}s`:'';
+  const time=score?` · MASA SKOR ${(score/1000).toFixed(1)}s`:'';
   return `${i+1}. ${p.name||'Pelumba'} — ${p.finished?'TAMAT':'BELUM TAMAT'}${time}`;
  }).join('\\n');
  $('#result').textContent='KEPUTUSAN PERLUMBAAN\\n'+(rows||'Keputusan sedang dikemas kini...')+'\\n\\n'+(isHost?'Terima kasih, guru, kerana memantau perlumbaan!':'Tahniah, '+playerName+'!');
