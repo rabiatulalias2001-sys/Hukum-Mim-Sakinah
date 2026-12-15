@@ -854,7 +854,7 @@ bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
 addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));});
-let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=20;
+let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=15;
 let penaltyUntil=0,spinAngle=0,barrierImpactYaw=0,finishedAt=0,raceStartedAt=0,finishDurationMs=0,raceScoreMs=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
