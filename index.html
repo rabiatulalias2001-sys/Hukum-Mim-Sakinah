@@ -656,7 +656,7 @@ function ensurePlayerCar(slot){
 // Tiada kon, lubang atau trafik NPC — litar dikekalkan bersih.
 let collisionCooldownUntil=0,barrierContactSide=0,barrierHitAt=-10000,barrierHitSide=0;
 // Percikan divider versi ringan: satu Points sahaja (bukan 28 mesh berasingan).
-const SPARK_COUNT=14;
+const SPARK_COUNT=8;
 const sparkPositions=new Float32Array(SPARK_COUNT*3);
 const sparkVelocity=Array.from({length:SPARK_COUNT},()=>new THREE.Vector3());
 const sparkLife=new Float32Array(SPARK_COUNT);
@@ -678,8 +678,8 @@ function spawnBarrierSparks(side){
   sparkPositions[k]=origin.x;
   sparkPositions[k+1]=origin.y;
   sparkPositions[k+2]=origin.z;
-  sparkVelocity[i].set(side*(2.4+Math.random()*4.4),2+Math.random()*5.2,(Math.random()-.5)*5.5);
-  sparkLife[i]=.30+Math.random()*.28;
+  sparkVelocity[i].set(side*(2.1+Math.random()*3.4),1.8+Math.random()*4.0,(Math.random()-.5)*4.2);
+  sparkLife[i]=.22+Math.random()*.18;
   sparkMaxLife[i]=sparkLife[i];
  }
  sparkGeometry.attributes.position.needsUpdate=true;
@@ -1047,6 +1047,16 @@ function crashSound(kind='impact'){
  if(!audioCtx)return;
  try{
   const now=audioCtx.currentTime;
+  // Bunyi divider versi ringan: satu oscillator sahaja supaya hentaman
+  // tidak mencipta beberapa node audio serentak dan menyebabkan frame drop.
+  if(kind==='barrier'){
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+   osc.type='triangle';osc.frequency.setValueAtTime(105,now);osc.frequency.exponentialRampToValueAtTime(34,now+.24);
+   filter.type='lowpass';filter.frequency.setValueAtTime(420,now);filter.frequency.exponentialRampToValueAtTime(110,now+.25);
+   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.72,now+.009);gain.gain.exponentialRampToValueAtTime(.0001,now+.28);
+   osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.30);
+   return;
+  }
   const boom=audioCtx.createOscillator(),bg=audioCtx.createGain(),bf=audioCtx.createBiquadFilter();
   boom.type='sine';boom.frequency.setValueAtTime(kind==='pothole'?72:96,now);
   boom.frequency.exponentialRampToValueAtTime(27,now+.58);
