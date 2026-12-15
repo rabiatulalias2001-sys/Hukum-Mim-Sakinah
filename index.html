@@ -1211,8 +1211,8 @@ function animate(){requestAnimationFrame(animate);
  const steer=(keys.left?1:0)-(keys.right?1:0);
  // Stereng mengubah haluan sebenar kereta di ruang dunia. Tiada auto-centre
  // dan tiada selekoh spline yang memusingkan kereta secara automatik.
- smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:7.5,stepDt);
- if(!questionStopping)playerWorldYaw+=smoothSteer*2.15*stepDt;
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:5.0,stepDt);
+ if(!questionStopping)playerWorldYaw+=smoothSteer*0.85*stepDt;
  headingOffset=playerWorldYaw-Math.atan2(-at(progress%1).tan.x,-at(progress%1).tan.z);
  const moveDistance=speed*stepDt;
  const moveX=-Math.sin(playerWorldYaw)*moveDistance;
