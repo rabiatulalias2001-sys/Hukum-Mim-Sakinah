@@ -442,7 +442,7 @@ if(firebaseReady){const fbApp=initializeApp(firebaseConfig);db=getDatabase(fbApp
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050817);scene.fog=new THREE.Fog(0x080d25,300,1450);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,800);
 const spectatorCamera=new THREE.OrthographicCamera(-100,100,100,-100,.1,6000);
-spectatorCamera.up.set(0,0,-1);
+spectatorCamera.up.set(0,1,0);
 let spectatorCenter=new THREE.Vector3(),spectatorHalfHeight=320,spectatorCameraReady=false;
 function updateSpectatorCamera(dt){
  const visible=playerCars.filter(m=>m.visible);
@@ -454,7 +454,7 @@ function updateSpectatorCamera(dt){
  }
  const targetX=(minX+maxX)/2,targetZ=(minZ+maxZ)/2;
  const aspect=innerWidth/Math.max(1,innerHeight);
- const needed=Math.max(78,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*.94+10;
+ const needed=Math.max(150,(maxZ-minZ)/2,(maxX-minX)/(2*Math.max(.25,aspect)))*1.08+18;
  if(!spectatorCameraReady){
   spectatorCenter.set(targetX,0,targetZ);spectatorHalfHeight=needed;spectatorCameraReady=true;
  }else{
@@ -466,7 +466,9 @@ function updateSpectatorCamera(dt){
  const halfW=spectatorHalfHeight*aspect;
  spectatorCamera.left=-halfW;spectatorCamera.right=halfW;
  spectatorCamera.top=spectatorHalfHeight;spectatorCamera.bottom=-spectatorHalfHeight;
- spectatorCamera.position.set(spectatorCenter.x,Math.max(850,spectatorHalfHeight*2.4),spectatorCenter.z);
+ // Kamera guru menggunakan sudut luar 3D: nampak permukaan jalan, selekoh dan kereta.
+ const cameraHeight=Math.max(900,spectatorHalfHeight*2.35);
+ spectatorCamera.position.set(spectatorCenter.x,cameraHeight,spectatorCenter.z+Math.max(480,spectatorHalfHeight*1.2));
  spectatorCamera.lookAt(spectatorCenter.x,0,spectatorCenter.z);
  spectatorCamera.updateProjectionMatrix();
 }
