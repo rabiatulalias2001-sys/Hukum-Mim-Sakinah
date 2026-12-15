@@ -1238,6 +1238,8 @@ function animate(){requestAnimationFrame(animate);
  // Progress hanya mengukur kemajuan relatif kepada trek; ia tidak menentukan
  // kedudukan kereta. Jika pemain membelok keluar, kereta benar-benar keluar trek.
  progress=Math.max(0,Math.min(.985,progress+alongTrack/Math.max(1,trackLength)));
+ // Ikut ketinggian permukaan trek sahaja; X/Z dan arah kereta kekal dikawal pemain.
+ playerWorldPosition.y=at(progress%1).p.y;
  lateral+=acrossTrack;
  lateralVelocity=acrossTrack/Math.max(stepDt,.0001);
  checkTrackCollisions();
