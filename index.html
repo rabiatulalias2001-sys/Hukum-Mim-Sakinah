@@ -1217,7 +1217,7 @@ function animate(){requestAnimationFrame(animate);
  } // tamat langkah fizik tetap
  // Jam perlumbaan bergerak walaupun kereta dihentikan untuk menjawab soalan.
  if(active&&!isHost){
-  raceSeconds+=stepDt;
+  raceSeconds+=dt; // gunakan delta bingkai kerana stepDt hanya wujud dalam gelung fizik
   if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=nextQuestionAt)question();
  }
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
