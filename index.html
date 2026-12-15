@@ -685,18 +685,35 @@ function impact(kind,message,flip=false){
 function checkTrackCollisions(){
  if(!active||isHost)return;
  const t=progress%1;
- // Divider tidak lagi mempunyai sistem keselamatan/auto-return.
- // Jika terkeluar, kereta hanya menerima hentaman dan pemain perlu membetulkan stereng sendiri.
- const edgeLimit=roadWidth/2-2.15;
- if(Math.abs(lateral)>=edgeLimit){
-  const side=Math.sign(lateral)||1;
+ // DIVIDER IALAH PENGHALANG FIZIKAL: semak kedudukan dunia kereta
+ // terhadap kerangka jalan semasa, kemudian hadkan kereta di bahagian dalam.
+ // Haluan kereta kekal di bawah kawalan pemain; tiada auto-follow atau auto-centre.
+ const frame=at(t);
+ const dx=playerWorldPosition.x-frame.p.x;
+ const dz=playerWorldPosition.z-frame.p.z;
+ const signedOffset=dx*frame.right.x+dz*frame.right.z;
+ const edgeLimit=roadWidth/2-2.35;
+ if(Math.abs(signedOffset)>edgeLimit){
+  const side=Math.sign(signedOffset)||1;
+  // Tolak kereta ke bahagian dalam divider supaya badan kereta tidak menembusinya.
+  const safeOffset=side*edgeLimit;
+  playerWorldPosition.x=frame.p.x+frame.right.x*safeOffset;
+  playerWorldPosition.z=frame.p.z+frame.right.z*safeOffset;
+  lateral=safeOffset;
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 TERHANTUK DIVIDER!',false);
   }
+  // Pantulan kecil menjauhi divider; stereng pemain terus berfungsi.
+  const wallYaw=Math.atan2(-frame.tan.x,-frame.tan.z);
+  const inwardYaw=wallYaw+(side>0?-1:1)*0.10;
+  const diff=Math.atan2(Math.sin(inwardYaw-playerWorldYaw),Math.cos(inwardYaw-playerWorldYaw));
+  playerWorldYaw+=THREE.MathUtils.clamp(diff,-0.045,0.045);
+  headingOffset=playerWorldYaw-wallYaw;
   return;
  }else{
   barrierContactSide=0;
+  lateral=signedOffset;
  }
  if(performance.now()<collisionCooldownUntil)return;
  // Perlanggaran sesama pelumba dikekalkan untuk mod multiplayer.
@@ -1204,7 +1221,7 @@ function animate(){requestAnimationFrame(animate);
  speed=Math.min(MAX_SPEED,speed);
  // Kawalan stereng biasa: kiri/kanan mengalih kereta secara terkawal.
  // Tiada putaran haluan tambahan atau hanyutan sisi yang berganda.
- const steer=(keys.right?1:0)-(keys.left?1:0);
+ const steer=(keys.left?1:0)-(keys.right?1:0);
  // Stereng mengubah haluan sebenar kereta di ruang dunia. Tiada auto-centre
  // dan tiada selekoh spline yang memusingkan kereta secara automatik.
  smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:7.5,stepDt);
