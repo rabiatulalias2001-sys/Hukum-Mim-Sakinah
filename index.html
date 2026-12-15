@@ -71,6 +71,8 @@ body.spectator #musicVolume{width:85px!important}
 
 /* PAPARAN GURU: litar sebagai fokus utama + leaderboard e-sukan */
 body.spectator #racePlayers, body.spectator #teacherLobbyPanel, body.spectator #answerMonitor{display:none!important}
+/* Paparan pelumba: sembunyikan panel LIVE RACE DATA sahaja; data ranking masih dikemas kini untuk guru. */
+body:not(.spectator) #racePlayers{display:none!important}
 body.spectator #hostStart{position:fixed!important;left:18px!important;top:130px!important;z-index:40!important;width:auto!important;min-width:150px;padding:11px 16px!important;border-radius:12px!important;box-shadow:0 0 22px #00d9ff66!important}
 body.spectator #teacherViewTag{display:block!important;left:18px!important;top:78px!important}
 body.spectator #hud{left:18px!important;top:50%!important;transform:translateY(-50%);width:auto!important;gap:7px!important}
