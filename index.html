@@ -655,32 +655,57 @@ function ensurePlayerCar(slot){
 
 // Tiada kon, lubang atau trafik NPC — litar dikekalkan bersih.
 let collisionCooldownUntil=0,barrierContactSide=0,barrierHitAt=-10000,barrierHitSide=0;
-// Partikel percikan api apabila kereta menghentam divider.
-const barrierSparkGeometry=new THREE.SphereGeometry(.075,6,5);
-const barrierSparkPool=Array.from({length:28},()=>{
- const material=new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
- const mesh=new THREE.Mesh(barrierSparkGeometry,material);mesh.visible=false;scene.add(mesh);
- return {mesh,velocity:new THREE.Vector3(),life:0,maxLife:.6};
+// Percikan divider versi ringan: satu Points sahaja (bukan 28 mesh berasingan).
+const SPARK_COUNT=14;
+const sparkPositions=new Float32Array(SPARK_COUNT*3);
+const sparkVelocity=Array.from({length:SPARK_COUNT},()=>new THREE.Vector3());
+const sparkLife=new Float32Array(SPARK_COUNT);
+const sparkMaxLife=new Float32Array(SPARK_COUNT);
+const sparkGeometry=new THREE.BufferGeometry();
+sparkGeometry.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));
+const sparkMaterial=new THREE.PointsMaterial({
+ color:0xffb52e,size:.34,transparent:true,opacity:.98,
+ blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true
 });
+const barrierSparkEffect=new THREE.Points(sparkGeometry,sparkMaterial);
+barrierSparkEffect.visible=false;
+scene.add(barrierSparkEffect);
 function spawnBarrierSparks(side){
  const {p,right}=at(progress%1);
  const origin=p.clone().addScaledVector(right,lateral+side*.95).add(new THREE.Vector3(0,.95,0));
- for(let i=0;i<barrierSparkPool.length;i++){
-  const spark=barrierSparkPool[i];spark.mesh.visible=true;spark.mesh.position.copy(origin);
-  spark.velocity.set(side*(2.8+Math.random()*5.2),2.2+Math.random()*6.2,(Math.random()-.5)*6.5);
-  spark.life=.34+Math.random()*.42;spark.maxLife=spark.life;
-  spark.mesh.scale.setScalar(.65+Math.random()*.9);spark.mesh.material.opacity=.98;
+ for(let i=0;i<SPARK_COUNT;i++){
+  const k=i*3;
+  sparkPositions[k]=origin.x;
+  sparkPositions[k+1]=origin.y;
+  sparkPositions[k+2]=origin.z;
+  sparkVelocity[i].set(side*(2.4+Math.random()*4.4),2+Math.random()*5.2,(Math.random()-.5)*5.5);
+  sparkLife[i]=.30+Math.random()*.28;
+  sparkMaxLife[i]=sparkLife[i];
  }
+ sparkGeometry.attributes.position.needsUpdate=true;
+ barrierSparkEffect.visible=true;
+ sparkMaterial.opacity=.98;
 }
 function updateBarrierSparks(dt){
- for(const spark of barrierSparkPool){
-  if(!spark.mesh.visible)continue;
-  spark.life-=dt;
-  if(spark.life<=0){spark.mesh.visible=false;spark.mesh.material.opacity=0;continue;}
-  spark.velocity.y-=13*dt;spark.mesh.position.addScaledVector(spark.velocity,dt);
-  const fade=spark.life/spark.maxLife;spark.mesh.material.opacity=Math.min(1,fade*1.5);
-  spark.mesh.scale.multiplyScalar(Math.max(.94,1-dt*1.7));
+ if(!barrierSparkEffect.visible)return;
+ let alive=false;
+ for(let i=0;i<SPARK_COUNT;i++){
+  if(sparkLife[i]<=0)continue;
+  sparkLife[i]-=dt;
+  const k=i*3;
+  if(sparkLife[i]<=0){
+   sparkPositions[k]=99999;sparkPositions[k+1]=99999;sparkPositions[k+2]=99999;
+   continue;
+  }
+  alive=true;
+  const v=sparkVelocity[i];
+  v.y-=11*dt;
+  sparkPositions[k]+=v.x*dt;
+  sparkPositions[k+1]+=v.y*dt;
+  sparkPositions[k+2]+=v.z*dt;
  }
+ sparkGeometry.attributes.position.needsUpdate=true;
+ if(!alive)barrierSparkEffect.visible=false;
 }
 function wrappedTrackGap(a,b){const d=Math.abs(a-b);return Math.min(d,1-d);}
 function impact(kind,message,flip=false){
