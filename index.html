@@ -855,7 +855,7 @@ bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;});
 addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));});
-let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=10;
+let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0,correctAnswers=0,nextQuestionAt=10;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=10;
 let penaltyUntil=0,spinAngle=0,barrierImpactYaw=0,finishedAt=0,raceStartedAt=0,finishDurationMs=0,raceScoreMs=0;
 let questionResolved=false,spinUntil=0;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,demoMode=false;
@@ -864,12 +864,12 @@ const laneOffsets=[-8,-4,0,4,8];
 function laneForSlot(slot){return -16+(Number(slot)%9)*4;}
 function startProgressForSlot(slot){return Math.floor(Math.max(0,Number(slot)||0)/9)*0.006;}
 function status(msg){$('#lobbyStatus').textContent=msg;}
+function racerPoints(p){return (Number(p.correctAnswers)||0)*100+(Number(p.coinsCollected)||0)*10;}
 function renderMiniCars(){
  const list=Object.values(playersCache||{}).slice().sort((a,b)=>{
-  const ap=Number(a.progress)||0,bp=Number(b.progress)||0;
-  if((a.finished||ap>=TOTAL_LAPS)!==(b.finished||bp>=TOTAL_LAPS))return (b.finished||bp>=TOTAL_LAPS)?1:-1;
-  if(a.finished&&b.finished)return (Number(a.raceScoreMs)||Number(a.finishedAt)||0)-(Number(b.raceScoreMs)||Number(b.finishedAt)||0);
-  return bp-ap;
+  const pointsDiff=racerPoints(b)-racerPoints(a);if(pointsDiff)return pointsDiff;
+  const progressDiff=(Number(b.progress)||0)-(Number(a.progress)||0);if(Math.abs(progressDiff)>.0001)return progressDiff;
+  return (Number(a.raceScoreMs)||Number(a.finishDurationMs)||Number(a.finishedAt)||0)-(Number(b.raceScoreMs)||Number(b.finishDurationMs)||Number(b.finishedAt)||0);
  });
  const colors=['#ff526d','#36c8ff','#ffd34f','#bd8cff','#57ed9a'];
  $('#miniCars').innerHTML=list.map((p,i)=>{const pct=Math.max(0,Math.min(100,Math.round(((Number(p.progress)||0)/TOTAL_LAPS)*100)));const color=colors[p.slot]||'#fff';return `<div class="miniCar"><span class="rankNo ${i===0?'first':''}">${i+1}</span><span><span class="miniName" style="color:${color}">${escapeText(p.name||'Pelumba')}</span><div class="miniBar"><div class="miniFill" style="width:${pct}%;background:${color}"></div></div></span><span class="miniPct">${pct}%</span></div>`;}).join('')||'<small>Menunggu pelumba...</small>';
@@ -881,7 +881,7 @@ function renderMiniCars(){
    if(gained){const key=gained.uid||String(gained.slot),old=lastLeaderboardRanks[key],nowRank=newRanks[key];const passed=list.find(p=>(p.uid||String(p.slot))!==key&&lastLeaderboardRanks[p.uid||String(p.slot)]===nowRank);const toast=$('#overtakeToast');if(toast){toast.textContent='⚡ OVERTAKE! '+(gained.name||'RACER')+(passed?' MEMOTONG '+(passed.name||'RACER'):' NAIK KE TEMPAT '+nowRank);toast.style.display='block';clearTimeout(window.__overtakeTimer);window.__overtakeTimer=setTimeout(()=>toast.style.display='none',1900);lastOvertakeAt=Date.now();}}
   }
   lastLeaderboardRanks=newRanks;
-  rows.innerHTML=list.map((p,i)=>{const pct=Math.max(0,Math.min(100,Math.round(((Number(p.progress)||0)/TOTAL_LAPS)*100)));const color=colors[Number(p.slot)]||'#fff';const done=p.finished||Number(p.progress)>=TOTAL_LAPS;return `<div class="leaderRow"><div class="leaderRank">${i===0?'1':i+1}</div><div><div class="leaderName" style="color:${color}">${escapeText(p.name||'Racer '+(Number(p.slot)+1))}${done?' · FINISH':''}</div><div class="leaderProgress"><i style="width:${pct}%;background:${color}"></i></div></div><div class="leaderPct">${done?'FIN':pct+'%'}</div></div>`;}).join('')||'<div class="leaderEmpty">Menunggu racer menyertai...</div>';
+  rows.innerHTML=list.map((p,i)=>{const pct=Math.max(0,Math.min(100,Math.round(((Number(p.progress)||0)/TOTAL_LAPS)*100)));const color=colors[Number(p.slot)]||'#fff';const done=p.finished||Number(p.progress)>=TOTAL_LAPS;const pts=racerPoints(p);return `<div class="leaderRow"><div class="leaderRank">${i===0?'1':i+1}</div><div><div class="leaderName" style="color:${color}">${escapeText(p.name||'Racer '+(Number(p.slot)+1))}${done?' · FINISH':''}</div><div class="leaderProgress"><i style="width:${pct}%;background:${color}"></i></div><div style="font-size:9px;color:#a9c9e8;margin-top:4px">⭐ ${pts} MATA · ✓ ${Number(p.correctAnswers)||0} · 🪙 ${Number(p.coinsCollected)||0}</div></div><div class="leaderPct">${pts} pt</div></div>`;}).join('')||'<div class="leaderEmpty">Menunggu racer menyertai...</div>';
   $('#leaderCount').textContent=list.length+' RACER';
  }
  drawMiniMap(list);
@@ -940,12 +940,12 @@ async function enterRoom(code,host,uid){
  const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');
  const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
  answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;spectatorCameraReady=false;
- progress=host?0:startProgressForSlot(playerSlot);lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;asked=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
+ progress=host?0:startProgressForSlot(playerSlot);lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;asked=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
  if(host){$('#hostStart').hidden=false;playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#overlay').style.display='none';$('#teacherViewTag').style.display='block';$('#teacherViewTag').textContent='● LIVE GRAND PRIX · KOD BILIK: '+code;$('#leaderboardPanel').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));document.body.appendChild($('#hostStart'));$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
   const slot=Number(allocation.snapshot.val())-1;playerSlot=slot;playerName=$('#playerName').value.trim()||'Pelumba '+(slot+1);playerRef=ref(db,'rooms/'+code+'/players/'+uid);lateral=laneForSlot(slot);progress=startProgressForSlot(slot);
-  await set(playerRef,{uid,name:playerName,slot,progress,lateral,speed:0,headingOffset:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
+  await set(playerRef,{uid,name:playerName,slot,progress,lateral,speed:0,headingOffset:0,correctAnswers:0,coinsCollected:0,points:0,finished:false,joinedAt:Date.now()});onDisconnect(playerRef).remove();status('Berjaya masuk bilik '+code+'. Anda pelumba '+(slot+1)+'. Tunggu guru mulakan perlumbaan.');
  }
  onValue(playersRef,s=>{renderPlayers(s.val());if($('#finish').style.display==='block')showFinalRanking();if(isHost){const live=Object.values(s.val()||{});if(live.length>0&&live.every(pl=>pl.finished)){$('#teacherLobbyPanel').style.display='none';$('#overlay').style.display='flex';$('#overlay').style.pointerEvents='auto';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();}}});
  onValue(ref(db,'rooms/'+code+'/status'),s=>{if(s.val()==='racing')beginCountdown();});
@@ -959,7 +959,7 @@ function startDemo(){
  $('#answerMonitor').style.display='none';
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
- roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
+ roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
  finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;barrierImpactYaw=0;paused=false;active=false;questionLock=false;collisionCooldownUntil=0;barrierContactSide=0;
  resetRaceMotionDisplay();
  $('#cp').textContent='0/9';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/1';
@@ -970,7 +970,7 @@ function startDemo(){
  const demoLapSeconds=TOTAL_QUESTIONS*QUESTION_INTERVAL;const paces=[0,.985/demoLapSeconds,.955/demoLapSeconds,.975/demoLapSeconds,.965/demoLapSeconds];
  playersCache={};
  for(let i=0;i<5;i++){
-  playersCache['demo-'+i]={uid:i===0?'demo-player':'ai-'+i,name:demoNames[i],slot:i,progress:0,lateral:laneOffsets[i],speed:0,finished:false,finishedAt:0,demoPace:paces[i]};
+  playersCache['demo-'+i]={uid:i===0?'demo-player':'ai-'+i,name:demoNames[i],slot:i,progress:0,lateral:laneOffsets[i],speed:0,correctAnswers:0,coinsCollected:0,finished:false,finishedAt:0,demoPace:paces[i]};
  }
  renderPlayers(playersCache,true);
  initAudio();
@@ -991,8 +991,8 @@ function startDemo(){
 }
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
-function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='MULA!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
-function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
+function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='MULA!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
+function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,correctAnswers,coinsCollected,points:correctAnswers*100+coinsCollected*10,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
  if(!audioCtx)return;
  try{
@@ -1044,26 +1044,28 @@ function answerQuestion(index){
  const buttons=[...$('#answers').querySelectorAll('button')];
  buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2]){b.style.background='linear-gradient(135deg,#087d58,#20c997)';b.style.borderColor='#8dffd4';}else if(i===index&&!correct){b.style.background='linear-gradient(135deg,#8e243b,#d43b55)';b.style.borderColor='#ff9aaa';}});
  if(correct){
-  $('#qtext').textContent='بتول! بونس كلاجوان دتمبه. تروسكن ڤرلمباءن!';
-  speed=Math.max(speed,14)+6;
+  correctAnswers++;
+  $('#qtext').textContent='بتول! +100 mata. Bersedia untuk sambung perlumbaan!';
   countdownTone(true);
  }else{
-  $('#qtext').textContent='ساله! كريتا ترلڠݢر. كاول سمولا كريتا اندا.';
-  speed=Math.min(speed,9);
-  spinAngle=0;spinUntil=performance.now()+1450;penaltyUntil=spinUntil;
+  $('#qtext').textContent='بتول؟ Salah! Tiada mata untuk soalan ini. Cuba soalan seterusnya!';
   crashSound();
  }
+ syncMyState();
  setTimeout(()=>{
   asked++;questionLock=false;questionResolved=false;paused=false;
   $('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;$('#question').style.display='none';
   $('#overlay').style.display='none';$('#overlay').style.background='';$('#overlay').style.backdropFilter='';
-  if(asked>=TOTAL_QUESTIONS)finish();
- },correct?850:1050);
+  if(asked>=TOTAL_QUESTIONS)finish();else nextQuestionAt=raceSeconds+20;
+ },850);
 }
 function question(){
  if(questionLock||asked>=TOTAL_QUESTIONS)return;
- // Soalan dipaparkan sebagai checkpoint sahaja; jam dan fizik perlumbaan terus berjalan.
- questionLock=true;questionResolved=false;paused=false;
+ // Kereta berhenti sepenuhnya ketika soalan dipaparkan, tetapi jam perlumbaan terus berjalan.
+ questionLock=true;questionResolved=false;paused=true;
+ speed=0;lateralVelocity=0;
+ for(const k of Object.keys(keys))keys[k]=false;
+ document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));
  const q=questions[questionDeck[asked]];publishQuestionStatus(q);$('#questionHead').textContent='CHECKPOINT TAJWID · SOALAN '+(asked+1)+'/'+TOTAL_QUESTIONS;$('#qtext').textContent=q[0];$('#answers').innerHTML='';
  q[1].forEach((a,i)=>{
   const el=document.createElement('button');el.type='button';el.className='laneChoice';
@@ -1084,20 +1086,21 @@ function finish(){
  raceScoreMs=finishDurationMs+(1-distanceAtFinish)*60000;
  progress=TOTAL_LAPS;active=false;paused=true;questionLock=false;speed=0;
  if(syncTimer){clearInterval(syncTimer);syncTimer=null;}
- if(playerRef)set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress:TOTAL_LAPS,lateral,speed:0,finished:true,finishedAt,finishDurationMs,raceScoreMs}).catch(()=>{});
+ if(playerRef)set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress:TOTAL_LAPS,lateral,speed:0,correctAnswers,coinsCollected,points:correctAnswers*100+coinsCollected*10,finished:true,finishedAt,finishDurationMs,raceScoreMs}).catch(()=>{});
+ if(!isHost&&playerId){playersCache[playerId]={...(playersCache[playerId]||{}),uid:playerId,name:playerName,slot:playerSlot,progress:TOTAL_LAPS,correctAnswers,coinsCollected,points:correctAnswers*100+coinsCollected*10,finished:true,finishedAt,finishDurationMs,raceScoreMs};}
  syncMyState();$('#overlay').style.pointerEvents='auto';$('#overlay').style.display='flex';$('#question').style.display='none';$('#finish').style.display='block';showFinalRanking();
 }
 function showFinalRanking(){
  $('#raceFlash').style.display='flex';$('#raceFlashText').textContent='🏁 1 LAP SELESAI!';setTimeout(()=>$('#raceFlash').style.display='none',2200);
  const list=Object.values(playersCache||{}).slice().sort((a,b)=>{
-  const as=Number(a.raceScoreMs)||Number(a.finishedAt)||0,bs=Number(b.raceScoreMs)||Number(b.finishedAt)||0;
-  if(a.finished&&b.finished)return as-bs;if(a.finished)return -1;if(b.finished)return 1;
-  return (Number(b.progress)||0)-(Number(a.progress)||0);
+  const pointsDiff=racerPoints(b)-racerPoints(a);if(pointsDiff)return pointsDiff;
+  const progressDiff=(Number(b.progress)||0)-(Number(a.progress)||0);if(Math.abs(progressDiff)>.0001)return progressDiff;
+  return (Number(a.raceScoreMs)||Number(a.finishDurationMs)||Number(a.finishedAt)||0)-(Number(b.raceScoreMs)||Number(b.finishDurationMs)||Number(b.finishedAt)||0);
  });
  const rows=list.map((p,i)=>{
-  const score=Number(p.raceScoreMs)||0;
-  const time=score?` · MASA SKOR ${(score/1000).toFixed(1)}s`:'';
-  return `${i+1}. ${p.name||'Pelumba'} — ${p.finished?'TAMAT':'BELUM TAMAT'}${time}`;
+  const score=Number(p.raceScoreMs)||0,points=racerPoints(p);
+  const time=score?` · MASA ${(score/1000).toFixed(1)}s`:'';
+  return `${i+1}. ${p.name||'Pelumba'} — ${points} MATA (✓ ${Number(p.correctAnswers)||0} betul, 🪙 ${Number(p.coinsCollected)||0} coin) — ${p.finished?'TAMAT':'BELUM TAMAT'}${time}`;
  }).join('\\n');
  $('#result').textContent='KEPUTUSAN PERLUMBAAN\\n'+(rows||'Keputusan sedang dikemas kini...')+'\\n\\n'+(isHost?'Terima kasih, guru, kerana memantau perlumbaan!':'Tahniah, '+playerName+'!');
 }
@@ -1168,7 +1171,7 @@ function animate(){requestAnimationFrame(animate);
  while(physicsAccumulator>=FIXED_STEP&&physicsSteps<8){
  const stepDt=FIXED_STEP;
  physicsAccumulator-=FIXED_STEP;physicsSteps++;
- if(active&&!isHost&&!paused){
+ if(active&&!isHost&&!paused&&!questionLock){
  // Simpan keadaan fizik sebelumnya untuk interpolasi paparan yang lebih licin.
  previousProgress=progress;previousLateral=lateral;previousSpeed=speed;
  // Selepas pelanggaran, kelajuan jatuh tetapi stereng masih di bawah kawalan pemain.
@@ -1193,13 +1196,12 @@ function animate(){requestAnimationFrame(animate);
  // Jika terbabas, kekalkan sedikit kuasa stereng walaupun kelajuan hampir sifar
  // supaya pemain masih boleh membelok masuk semula ke litar.
  const offTrack=Math.abs(lateral)>=roadWidth/2-2.15;
- const steeringSpeed=Math.min(4.2,Math.max(offTrack?1.2:0,speed*0.03));
+ const steeringSpeed=Math.min(8.5,Math.max(offTrack?2.0:0,speed*0.055));
  lateralVelocity=smoothSteer*steeringSpeed;
  lateral+=lateralVelocity*stepDt;
  headingOffset=0;
  // Faktor pergerakan 2.1 dan skala litar 1.4 diseimbangkan untuk 9 soalan setiap 10 saat.
   const actualProgressStep=forwardStep/TRACK_LENGTH_SCALE;
- raceSeconds+=stepDt;
  progress=Math.max(0,Math.min(.985,progress+actualProgressStep));
  checkTrackCollisions();
  speed=Math.min(500/3.6,speed);
@@ -1211,11 +1213,13 @@ function animate(){requestAnimationFrame(animate);
    coinTaken.add(ci);c.group.visible=false;coinsCollected++;$('#coinCount').textContent=String(coinsCollected);coinSound();
   }
  }
- const nextQuestion=(asked+1)*QUESTION_INTERVAL;
- if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=(asked+1)*QUESTION_INTERVAL)question();
- if(asked>=TOTAL_QUESTIONS&&!questionLock&&active)finish();
  }
  } // tamat langkah fizik tetap
+ // Jam perlumbaan bergerak walaupun kereta dihentikan untuk menjawab soalan.
+ if(active&&!isHost){
+  raceSeconds+=stepDt;
+  if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=nextQuestionAt)question();
+ }
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
  if(demoMode&&active){
   for(let i=1;i<5;i++){
@@ -1238,7 +1242,7 @@ function animate(){requestAnimationFrame(animate);
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);model.position.lerp(targetPos,1-Math.exp(-dt*(isMe?22:12)));const impactYaw=isMe?barrierImpactYaw:0;if(isMe)barrierImpactYaw*=Math.exp(-5.5*dt);const targetRotY=Math.atan2(-tan.x,-tan.z)+impactYaw;model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),15,dt);const yawDelta=Math.atan2(Math.sin(targetRotY-model.rotation.y),Math.cos(targetRotY-model.rotation.y));model.rotation.y+=yawDelta*(1-Math.exp(-dt*11.0));model.rotation.z=THREE.MathUtils.damp(model.rotation.z,0,16,dt);}
+ const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);model.position.lerp(targetPos,1-Math.exp(-dt*(isMe?22:12)));const impactYaw=isMe?barrierImpactYaw:0;if(isMe)barrierImpactYaw*=Math.exp(-5.5*dt);const targetRotY=Math.atan2(-tan.x,-tan.z)+impactYaw;model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),15,dt);const yawDelta=Math.atan2(Math.sin(targetRotY-model.rotation.y),Math.cos(targetRotY-model.rotation.y));model.rotation.y+=yawDelta*(1-Math.exp(-dt*11.0));model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.12:0,12,dt);}
  let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*6.0));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.2));const targetFov=64+viewSpeed*.070;
  const nextFov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);
  if(Math.abs(nextFov-camera.fov)>.015){camera.fov=nextFov;camera.updateProjectionMatrix();}
