@@ -731,7 +731,7 @@ function coinSound(){
 
 
 // Engine + exhaust audio. Audio starts only after the player presses START (browser permission).
-let audioCtx=null,engineOsc=null,engineOsc2=null,engineOsc3=null,turboOsc=null,engineGain=null,engineFilter=null,exhaustGain=null,noiseBuffer=null;
+let audioCtx=null,engineOsc=null,engineOsc2=null,engineOsc3=null,engineGain=null,engineFilter=null,exhaustGain=null,noiseBuffer=null;
 let musicEnabled=true,musicVolume=.75;
 const $=s=>document.querySelector(s);
 const teacherTrack=$('#teacherTrack');
@@ -741,12 +741,12 @@ function initAudio(){
  try{
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';
-  engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';engineOsc3=audioCtx.createOscillator();engineOsc3.type='sine';turboOsc=audioCtx.createOscillator();turboOsc.type='sine';
+  engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';engineOsc3=audioCtx.createOscillator();engineOsc3.type='sine';
   engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=180;
   engineGain=audioCtx.createGain();engineGain.gain.value=0.0001;
   const engineMix=audioCtx.createGain();engineMix.gain.value=.42;
-  engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineOsc3.connect(engineFilter);turboOsc.connect(engineFilter);engineFilter.connect(engineMix);engineMix.connect(engineGain);engineGain.connect(audioCtx.destination);
-  engineOsc.start();engineOsc2.start();engineOsc3.start();turboOsc.start();
+  engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineOsc3.connect(engineFilter);engineFilter.connect(engineMix);engineMix.connect(engineGain);engineGain.connect(audioCtx.destination);
+  engineOsc.start();engineOsc2.start();engineOsc3.start();
   exhaustGain=audioCtx.createGain();exhaustGain.gain.value=0;exhaustGain.connect(audioCtx.destination);
   const len=audioCtx.sampleRate*.22;noiseBuffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
   const data=noiseBuffer.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
@@ -803,7 +803,7 @@ function updateEngineSound(){
  if(!audioCtx||!engineOsc)return;
  const now=audioCtx.currentTime,throttle=keys.gas?1:0,spd=THREE.MathUtils.clamp(speed/120,0,2.5);
  engineOsc.frequency.setTargetAtTime(38+spd*112+throttle*46,now,.045);
- engineOsc2.frequency.setTargetAtTime(25+spd*62+throttle*22,now,.05);engineOsc3.frequency.setTargetAtTime(24+spd*34,now,.06);turboOsc.frequency.setTargetAtTime(420+spd*1150+throttle*260,now,.08);
+ engineOsc2.frequency.setTargetAtTime(25+spd*62+throttle*22,now,.05);engineOsc3.frequency.setTargetAtTime(24+spd*34,now,.06);
  engineFilter.frequency.setTargetAtTime(160+spd*1350+throttle*600,now,.055);
  engineGain.gain.setTargetAtTime(active&&!paused?(.095+spd*.075+throttle*.055):0.0001,now,.09);
  if(lastGas&&!throttle&&speed>18&&now-lastPop>.7){exhaustPop();lastPop=now;}
