@@ -503,6 +503,28 @@ const pts=[
 const curve=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0]*TRACK_LENGTH_SCALE,v[1]*TRACK_LENGTH_SCALE,v[2]*TRACK_LENGTH_SCALE)),true,'catmullrom',.20);curve.curveType='catmullrom';curve.tension=.20;
 const trackLength=curve.getLength();
 function at(t){t=Math.max(0,Math.min(.9999,t));const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();const right=new THREE.Vector3(-tan.z,0,tan.x).normalize();return {p,tan,right};}
+// Cari permukaan jalan paling hampir dengan kedudukan X/Z kereta.
+// Ini elakkan kereta tenggelam apabila haluan/lorong berbeza sedikit daripada progress trek.
+function nearestTrackSurfaceY(x,z,seed){
+ let bestT=Math.max(0,Math.min(.9999,seed)),bestD=Infinity;
+ const span=.014,steps=28;
+ for(let i=-steps;i<=steps;i++){
+  const t=Math.max(0,Math.min(.9999,seed+(i/steps)*span));
+  const p=curve.getPointAt(t),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;
+  if(d<bestD){bestD=d;bestT=t;}
+ }
+ let radius=span/steps;
+ for(let pass=0;pass<3;pass++){
+  const center=bestT;
+  for(let j=-5;j<=5;j++){
+   const t=Math.max(0,Math.min(.9999,center+j*radius/5));
+   const p=curve.getPointAt(t),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;
+   if(d<bestD){bestD=d;bestT=t;}
+  }
+  radius/=5;
+ }
+ return curve.getPointAt(bestT).y+.04;
+}
 // Kedudukan dan haluan dunia pemain: kereta bergerak berdasarkan input pemain,
 // bukan dipaksa mengikuti titik tengah atau selekoh spline litar.
 let playerWorldPosition=new THREE.Vector3(),playerWorldYaw=0;
@@ -1225,11 +1247,12 @@ function animate(){requestAnimationFrame(animate);
  // Progress hanya mengukur kemajuan relatif kepada trek; ia tidak menentukan
  // kedudukan kereta. Jika pemain membelok keluar, kereta benar-benar keluar trek.
  progress=Math.max(0,Math.min(.985,progress+alongTrack/Math.max(1,trackLength)));
- // Ikut ketinggian permukaan trek sahaja; X/Z dan arah kereta kekal dikawal pemain.
- playerWorldPosition.y=at(progress%1).p.y;
+ // X/Z dan arah kereta kekal dikawal pemain. Ketinggian diambil daripada
+ // permukaan jalan yang paling hampir, bukan semata-mata progress trek.
  lateral+=acrossTrack;
  lateralVelocity=acrossTrack/Math.max(stepDt,.0001);
  checkTrackCollisions();
+ playerWorldPosition.y=nearestTrackSurfaceY(playerWorldPosition.x,playerWorldPosition.z,progress%1);
  if(questionStopping&&speed<=0.25){
   speed=0;lateralVelocity=0;paused=true;questionLock=true;questionStopping=false;
   showQuestionPanel();
