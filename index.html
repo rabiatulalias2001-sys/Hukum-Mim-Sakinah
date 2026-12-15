@@ -660,8 +660,11 @@ function impact(kind,message,flip=false){
  const now=performance.now();if(now<collisionCooldownUntil&&kind!=='barrier')return;
  collisionCooldownUntil=now+(flip?2400:1500);
  if(kind==='barrier'){
-  // Hentaman divider ringkas: kelajuan turun tanpa partikel atau animasi tambahan.
-  speed*=.35;
+  // Divider hanya memantulkan kereta sedikit ke arah tengah; kelajuan tidak dipotong.
+  const side=Math.sign(lateral)||1;
+  const edgeLimit=roadWidth/2-2.15;
+  lateral=side*(edgeLimit-1.15);
+  smoothSteer=-side*.45;
  }else{
   speed*=flip?.90:.96;
  }
@@ -677,9 +680,8 @@ function checkTrackCollisions(){
  const edgeLimit=roadWidth/2-2.15;
  if(Math.abs(lateral)>=edgeLimit){
   const side=Math.sign(lateral)||1;
-  // Jangan kunci kereta pada garisan. Benarkan ia keluar dari permukaan litar.
-  // Di luar litar, kereta kehilangan kelajuan sehingga pemain mengawal semula stereng.
-  speed=Math.max(0,speed-7*stepDt);
+  // Tiada nyahpecutan automatik di luar litar; impak divider memantulkan kereta
+  // sedikit ke dalam dan pemain terus mengawal stereng serta minyak.
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 TERBABAS! KEMBALI KE LITAR!',false);
@@ -1182,7 +1184,10 @@ function animate(){requestAnimationFrame(animate);
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,10.5,stepDt);
  const forwardStep=(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL));
- const steeringSpeed=Math.min(4.2,speed*0.03);
+ // Jika terbabas, kekalkan sedikit kuasa stereng walaupun kelajuan hampir sifar
+ // supaya pemain masih boleh membelok masuk semula ke litar.
+ const offTrack=Math.abs(lateral)>=roadWidth/2-2.15;
+ const steeringSpeed=Math.min(4.2,Math.max(offTrack?1.2:0,speed*0.03));
  lateralVelocity=smoothSteer*steeringSpeed;
  lateral+=lateralVelocity*stepDt;
  headingOffset=0;
