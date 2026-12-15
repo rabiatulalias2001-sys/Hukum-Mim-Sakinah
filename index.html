@@ -503,6 +503,15 @@ const pts=[
 const curve=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0]*TRACK_LENGTH_SCALE,v[1]*TRACK_LENGTH_SCALE,v[2]*TRACK_LENGTH_SCALE)),true,'catmullrom',.20);curve.curveType='catmullrom';curve.tension=.20;
 const trackLength=curve.getLength();
 function at(t){t=Math.max(0,Math.min(.9999,t));const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();const right=new THREE.Vector3(-tan.z,0,tan.x).normalize();return {p,tan,right};}
+// Kedudukan dan haluan dunia pemain: kereta bergerak berdasarkan input pemain,
+// bukan dipaksa mengikuti titik tengah atau selekoh spline litar.
+let playerWorldPosition=new THREE.Vector3(),playerWorldYaw=0;
+function resetPlayerWorldMotion(){
+ const frame=at(((progress%1)+1)%1);
+ playerWorldPosition.copy(frame.p).addScaledVector(frame.right,lateral);
+ playerWorldYaw=Math.atan2(-frame.tan.x,-frame.tan.z);
+}
+
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1800*TRACK_LENGTH_SCALE,9800*TRACK_LENGTH_SCALE),grass);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.8*TRACK_LENGTH_SCALE,-3550*TRACK_LENGTH_SCALE);floor.receiveShadow=true;scene.add(floor);
 const vs=[],uv=[],ix=[],N=1800;for(let i=0;i<=N;i++){const {p,right}=at(i/N);for(const s of [-1,1]){const v=p.clone().addScaledVector(right,s*roadWidth/2);vs.push(v.x,v.y+.02,v.z);uv.push(s===-1?0:1,i/N*65);}}
 for(let i=0;i<N;i++){let a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
@@ -936,7 +945,7 @@ async function enterRoom(code,host,uid){
  const room=snap.val();if(room.status!=='waiting')throw new Error('Perlumbaan sudah bermula. Cipta bilik baharu.');
  const ps=ref(db,'rooms/'+code+'/players');roomCode=code;playerId=uid;isHost=host;roomRef=rr;playersRef=ps;
  answersRef=ref(db,'rooms/'+code+'/answers');answersCache={};currentMonitorQuestion=0;spectatorCameraReady=false;
- progress=host?0:startProgressForSlot(playerSlot);lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;asked=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
+ progress=host?0:startProgressForSlot(playerSlot);lateral=0;lateralVelocity=0;speed=0;resetPlayerWorldMotion();raceSeconds=0;asked=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;finishedAt=0;prepareQuestionDeck(code);speed=0;coinsCollected=0;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#activeRoom').textContent=code;$('#racePlayers').style.display='block';
  if(host){$('#hostStart').hidden=false;playerName='GURU';playerSlot=-1;playerRef=null;document.body.classList.add('spectator');$('#overlay').style.display='none';$('#teacherViewTag').style.display='block';$('#teacherViewTag').textContent='● LIVE GRAND PRIX · KOD BILIK: '+code;$('#leaderboardPanel').style.display='block';$('#teacherLobbyPanel').style.display='block';$('#teacherRoomCode').textContent=code;$('#teacherLobbyPanel').appendChild($('#lobbyStatus'));$('#teacherLobbyPanel').appendChild($('#playerList'));document.body.appendChild($('#hostStart'));$('#hint').textContent='MOD GURU · PEMANTAU PERLUMBAAN SECARA LANGSUNG';status('Bilik guru berjaya dicipta. Kongsi kod '+code+' kepada murid. Paparan litar LIVE sudah dibuka.');}
  else{
   const allocation=await runTransaction(ref(db,'rooms/'+code+'/nextSlot'),current=>(Number(current)||0)+1);
@@ -955,7 +964,7 @@ function startDemo(){
  $('#answerMonitor').style.display='none';
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
- roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;asked=0;coinsCollected=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
+ roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;resetPlayerWorldMotion();asked=0;coinsCollected=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
  finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;barrierImpactYaw=0;paused=false;active=false;questionLock=false;questionStopping=false;collisionCooldownUntil=0;barrierContactSide=0;
  resetRaceMotionDisplay();
  $('#cp').textContent='0/9';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/1';
@@ -988,7 +997,7 @@ function startDemo(){
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
 function beginCountdown(){if(active||startTimer)return;resetRaceMotionDisplay();if(isHost){$('#hostStart').style.display='none';$('#hostStart').hidden=true;}initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();$('#overlay').style.display='none';$('#intro').style.display='none';$('#question').style.display='none';$('#finish').style.display='none';if(isHost)$('#teacherLobbyPanel').style.display='none';$('#raceFlash').style.display='none';let n=3;$('#count').style.display='flex';$('#count').textContent='3';countdownTone(false);startTimer=setInterval(()=>{n--;if(n===2||n===1){$('#count').textContent=String(n);countdownTone(false);}else if(n===0){$('#count').textContent='MULA!';countdownTone(true);}else{clearInterval(startTimer);startTimer=null;$('#count').style.display='none';active=true;paused=false;raceSeconds=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=Date.now();if(!demoMode&&!isHost)syncTimer=setInterval(syncMyState,100);}},850);}
-function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,correctAnswers,coinsCollected,points:correctAnswers*100+coinsCollected*10,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
+function syncMyState(){if(!playerRef)return;set(playerRef,{uid:playerId,name:playerName,slot:playerSlot,progress,lateral,speed,headingOffset,worldX:playerWorldPosition.x,worldZ:playerWorldPosition.z,worldYaw:playerWorldYaw,correctAnswers,coinsCollected,points:correctAnswers*100+coinsCollected*10,finished:progress>=TOTAL_LAPS,finishedAt:progress>=TOTAL_LAPS?(finishedAt||Date.now()):0,finishDurationMs:progress>=TOTAL_LAPS?finishDurationMs:0,raceScoreMs:progress>=TOTAL_LAPS?raceScoreMs:0,updatedAt:Date.now()}).catch(()=>{});}
 function crashSound(kind='impact'){
  if(!audioCtx)return;
  try{
@@ -1118,7 +1127,7 @@ function captureRemoteMotion(players){
  const receivedAt=performance.now();
  for(const pl of Object.values(players||{})){
   if(!pl||!pl.uid||pl.uid===playerId)continue;
-  const key=String(pl.uid),sample={progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0,time:receivedAt};
+  const key=String(pl.uid),sample={progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0,x:Number(pl.worldX),z:Number(pl.worldZ),yaw:Number(pl.worldYaw),time:receivedAt};
   let history=remoteMotionHistory[key];
   if(!history)history=remoteMotionHistory[key]=[];
   const last=history[history.length-1];
@@ -1129,7 +1138,7 @@ function captureRemoteMotion(players){
 }
 function getRemoteMotion(pl,now){
  const history=remoteMotionHistory[String(pl.uid)];
- if(!history||!history.length)return {progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0};
+ if(!history||!history.length)return {progress:Number(pl.progress)||0,lateral:Number(pl.lateral)||0,x:Number(pl.worldX),z:Number(pl.worldZ),yaw:Number(pl.worldYaw)};
  if(history.length===1)return history[0];
  const renderTime=now-REMOTE_RENDER_DELAY;
  if(renderTime<=history[0].time)return history[0];
@@ -1138,12 +1147,12 @@ function getRemoteMotion(pl,now){
   if(renderTime<=b.time){
    const span=Math.max(1,b.time-a.time);
    const alpha=THREE.MathUtils.clamp((renderTime-a.time)/span,0,1);
-   return {progress:THREE.MathUtils.lerp(a.progress,b.progress,alpha),lateral:THREE.MathUtils.lerp(a.lateral,b.lateral,alpha)};
+   return {progress:THREE.MathUtils.lerp(a.progress,b.progress,alpha),lateral:THREE.MathUtils.lerp(a.lateral,b.lateral,alpha),x:Number.isFinite(a.x)&&Number.isFinite(b.x)?THREE.MathUtils.lerp(a.x,b.x,alpha):undefined,z:Number.isFinite(a.z)&&Number.isFinite(b.z)?THREE.MathUtils.lerp(a.z,b.z,alpha):undefined,yaw:Number.isFinite(a.yaw)&&Number.isFinite(b.yaw)?a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*alpha:undefined};
   }
  }
  const a=history[history.length-2],b=history[history.length-1];
  const span=Math.max(1,b.time-a.time),extra=THREE.MathUtils.clamp((renderTime-b.time)/span,0,.65);
- return {progress:b.progress+(b.progress-a.progress)*extra,lateral:b.lateral+(b.lateral-a.lateral)*extra};
+ return {progress:b.progress+(b.progress-a.progress)*extra,lateral:b.lateral+(b.lateral-a.lateral)*extra,x:Number.isFinite(b.x)&&Number.isFinite(a.x)?b.x+(b.x-a.x)*extra:undefined,z:Number.isFinite(b.z)&&Number.isFinite(a.z)?b.z+(b.z-a.z)*extra:undefined,yaw:b.yaw};
 }
 
 function resetRaceMotionDisplay(){
@@ -1196,17 +1205,24 @@ function animate(){requestAnimationFrame(animate);
  // Kawalan stereng biasa: kiri/kanan mengalih kereta secara terkawal.
  // Tiada putaran haluan tambahan atau hanyutan sisi yang berganda.
  const steer=(keys.right?1:0)-(keys.left?1:0);
- smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:10.5,stepDt);
- const forwardStep=(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL));
- // Jika terbabas, kekalkan sedikit kuasa stereng walaupun kelajuan hampir sifar
- // supaya pemain masih boleh membelok masuk semula ke litar.
- const steeringSpeed=Math.min(8.5,speed*0.055);
- lateralVelocity=smoothSteer*steeringSpeed;
- lateral+=lateralVelocity*stepDt;
- headingOffset=0;
- // Skala geometri litar sahaja dipanjangkan; kadar pecutan dan kelajuan kereta tidak diubah.
-  const actualProgressStep=forwardStep/TRACK_LENGTH_SCALE;
- progress=Math.max(0,Math.min(.985,progress+actualProgressStep));
+ // Stereng mengubah haluan sebenar kereta di ruang dunia. Tiada auto-centre
+ // dan tiada selekoh spline yang memusingkan kereta secara automatik.
+ smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:7.5,stepDt);
+ if(!questionStopping)playerWorldYaw+=smoothSteer*1.35*stepDt;
+ headingOffset=playerWorldYaw-Math.atan2(-at(progress%1).tan.x,-at(progress%1).tan.z);
+ const moveDistance=speed*stepDt;
+ const moveX=-Math.sin(playerWorldYaw)*moveDistance;
+ const moveZ=-Math.cos(playerWorldYaw)*moveDistance;
+ const trackFrame=at(progress%1);
+ const alongTrack=moveX*trackFrame.tan.x+moveZ*trackFrame.tan.z;
+ const acrossTrack=moveX*trackFrame.right.x+moveZ*trackFrame.right.z;
+ playerWorldPosition.x+=moveX;
+ playerWorldPosition.z+=moveZ;
+ // Progress hanya mengukur kemajuan relatif kepada trek; ia tidak menentukan
+ // kedudukan kereta. Jika pemain membelok keluar, kereta benar-benar keluar trek.
+ progress=Math.max(0,Math.min(.985,progress+alongTrack/Math.max(1,trackLength)));
+ lateral+=acrossTrack;
+ lateralVelocity=acrossTrack/Math.max(stepDt,.0001);
  checkTrackCollisions();
  if(questionStopping&&speed<=0.25){
   speed=0;lateralVelocity=0;paused=true;questionLock=true;questionStopping=false;
@@ -1216,8 +1232,8 @@ function animate(){requestAnimationFrame(animate);
  // Kutip syiling apabila kereta menghampiri kedudukan syiling di lorong yang sama.
  for(let ci=0;ci<coinObjects.length;ci++){
   if(coinTaken.has(ci))continue;
-  const c=coinObjects[ci],gap=Math.abs(c.t-progress%1),wrapped=Math.min(gap,1-gap);
-  if(wrapped<.0025&&Math.abs(lateral-c.side)<3.3){
+  const c=coinObjects[ci];
+  if(Math.hypot(playerWorldPosition.x-c.group.position.x,playerWorldPosition.z-c.group.position.z)<4.2){
    coinTaken.add(ci);c.group.visible=false;coinsCollected++;if(demoMode&&playersCache['demo-0'])playersCache['demo-0'].coinsCollected=coinsCollected;$('#coinCount').textContent=String(coinsCollected);coinSound();
   }
  }
@@ -1250,8 +1266,8 @@ function animate(){requestAnimationFrame(animate);
  // Paparkan kedudukan semua kereta berdasarkan data masa nyata bilik atau mod demo.
  const list=Object.values(playersCache||{});
  spinUntil=0;spinAngle=0;
- const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=p.clone().addScaledVector(right,lat);const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);model.position.lerp(targetPos,1-Math.exp(-dt*(isMe?22:12)));const impactYaw=isMe?barrierImpactYaw:0;if(isMe)barrierImpactYaw*=Math.exp(-5.5*dt);const targetRotY=Math.atan2(-tan.x,-tan.z)+impactYaw;model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),15,dt);const yawDelta=Math.atan2(Math.sin(targetRotY-model.rotation.y),Math.cos(targetRotY-model.rotation.y));model.rotation.y+=yawDelta*(1-Math.exp(-dt*11.0));model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.12:0,12,dt);}
- let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=p.clone().addScaledVector(right,viewLateral);const cam=pos.clone().addScaledVector(tan,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*6.0));const lookTarget=pos.clone().addScaledVector(tan,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.2));const targetFov=64+viewSpeed*.070;
+ const remoteNow=performance.now();for(const pl of list){const slot=Number(pl.slot)||0,model=ensurePlayerCar(slot);model.visible=true;const isMe=pl.uid===playerId;const remoteState=(!isMe&&!demoMode)?getRemoteMotion(pl,remoteNow):null;const rawPr=isMe?renderProgress:(remoteState?remoteState.progress:(Number(pl.progress)||0)),pr=rawPr>=TOTAL_LAPS?.9999:(rawPr%1),lat=isMe?renderLateral:(remoteState?remoteState.lateral:(Number(pl.lateral)||laneForSlot(slot)));const {p,tan,right}=at(pr);const pos=isMe?playerWorldPosition.clone():(remoteState&&Number.isFinite(remoteState.x)&&Number.isFinite(remoteState.z)?new THREE.Vector3(remoteState.x,p.y,remoteState.z):p.clone().addScaledVector(right,lat));const targetPos=new THREE.Vector3(pos.x,pos.y+.04,pos.z);model.position.lerp(targetPos,1-Math.exp(-dt*(isMe?22:12)));const impactYaw=isMe?barrierImpactYaw:0;if(isMe)barrierImpactYaw*=Math.exp(-5.5*dt);const targetRotY=(isMe?playerWorldYaw:(remoteState&&Number.isFinite(remoteState.yaw)?remoteState.yaw:Math.atan2(-tan.x,-tan.z)))+impactYaw;model.rotation.x=THREE.MathUtils.damp(model.rotation.x,Math.atan2(tan.y,Math.sqrt(tan.x*tan.x+tan.z*tan.z)),15,dt);const yawDelta=Math.atan2(Math.sin(targetRotY-model.rotation.y),Math.cos(targetRotY-model.rotation.y));model.rotation.y+=yawDelta*(1-Math.exp(-dt*11.0));model.rotation.z=THREE.MathUtils.damp(model.rotation.z,isMe?-smoothSteer*.12:0,12,dt);}
+ let viewProgress=renderProgress,viewLateral=renderLateral,viewSpeed=renderSpeed;if(isHost){const leader=Object.values(playersCache||{}).slice().sort((a,b)=>(Number(b.progress)||0)-(Number(a.progress)||0))[0];if(leader){const leaderMotion=getRemoteMotion(leader,performance.now());viewProgress=leaderMotion.progress;viewLateral=leaderMotion.lateral;viewSpeed=Number(leader.speed)||0;}}const viewTrackProgress=viewProgress>=TOTAL_LAPS?.9999:(viewProgress%1);const {p,tan,right}=at(viewTrackProgress);const pos=(!isHost&&playerWorldPosition)?playerWorldPosition.clone():p.clone().addScaledVector(right,viewLateral);const viewYaw=!isHost?playerWorldYaw:Math.atan2(-tan.x,-tan.z);const forward=new THREE.Vector3(-Math.sin(viewYaw),0,-Math.cos(viewYaw));const cam=pos.clone().addScaledVector(forward,-18).add(new THREE.Vector3(0,8,0));camera.position.lerp(cam,1-Math.exp(-dt*6.0));const lookTarget=pos.clone().addScaledVector(forward,15).add(new THREE.Vector3(0,2,0));if(!cameraLookReady){cameraLookTarget.copy(lookTarget);cameraLookReady=true;}else cameraLookTarget.lerp(lookTarget,1-Math.exp(-dt*6.2));const targetFov=64+viewSpeed*.070;
  const nextFov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);
  if(Math.abs(nextFov-camera.fov)>.015){camera.fov=nextFov;camera.updateProjectionMatrix();}
  camera.lookAt(cameraLookTarget);
