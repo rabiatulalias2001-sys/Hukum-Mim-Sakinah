@@ -703,13 +703,14 @@ function checkTrackCollisions(){
   if(barrierContactSide!==side){
    barrierContactSide=side;
    impact('barrier','💥 TERHANTUK DIVIDER!',false);
+   // Pantulan haluan hanya sekali ketika hentaman berlaku.
+   // Jangan paksa arah kereta setiap bingkai; racer mesti boleh membelok semula.
+   const wallYaw=Math.atan2(-frame.tan.x,-frame.tan.z);
+   const inwardYaw=wallYaw+(side>0?-1:1)*0.10;
+   const diff=Math.atan2(Math.sin(inwardYaw-playerWorldYaw),Math.cos(inwardYaw-playerWorldYaw));
+   playerWorldYaw+=THREE.MathUtils.clamp(diff,-0.045,0.045);
+   headingOffset=playerWorldYaw-wallYaw;
   }
-  // Pantulan kecil menjauhi divider; stereng pemain terus berfungsi.
-  const wallYaw=Math.atan2(-frame.tan.x,-frame.tan.z);
-  const inwardYaw=wallYaw+(side>0?-1:1)*0.10;
-  const diff=Math.atan2(Math.sin(inwardYaw-playerWorldYaw),Math.cos(inwardYaw-playerWorldYaw));
-  playerWorldYaw+=THREE.MathUtils.clamp(diff,-0.045,0.045);
-  headingOffset=playerWorldYaw-wallYaw;
   return;
  }else{
   barrierContactSide=0;
@@ -879,7 +880,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')key
 addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));});
 let progress=0,lateral=0,lateralVelocity=0,speed=0,headingOffset=0,active=false,paused=false,asked=0,smoothSteer=0,raceSeconds=0,coinsCollected=0,correctAnswers=0,nextQuestionAt=10;const TOTAL_LAPS=1,TOTAL_QUESTIONS=9,QUESTION_INTERVAL=10;
 let penaltyUntil=0,spinAngle=0,barrierImpactYaw=0,finishedAt=0,raceStartedAt=0,finishDurationMs=0,raceScoreMs=0;
-let questionResolved=false,spinUntil=0;
+let questionResolved=false,spinUntil=0,questionBrakePrep=false;
 let roomCode='',playerName='',playerId='',playerSlot=-1,isHost=false,playerRef=null,playersRef=null,roomRef=null,playersCache={},startTimer=null,syncTimer=null,questionLock=false,questionStopping=false,demoMode=false;
 let answersRef=null,answersCache={},currentMonitorQuestion=0; let lastLeaderboardRanks={},lastOvertakeAt=0;
 const laneOffsets=[-8,-4,0,4,8];
@@ -982,7 +983,7 @@ function startDemo(){
  playerName=$('#playerName').value.trim()||'Pemain Demo';
  playerId='demo-player';playerSlot=0;isHost=false;
  roomCode='DEMO';prepareQuestionDeck('DEMO');progress=0;lateral=0;lateralVelocity=0;speed=0;raceSeconds=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;raceStartedAt=0;finishDurationMs=0;raceScoreMs=0;lateral=laneOffsets[0];speed=0;resetPlayerWorldMotion();asked=0;coinsCollected=0;correctAnswers=0;nextQuestionAt=QUESTION_INTERVAL;coinTaken.clear();coinObjects.forEach(c=>c.group.visible=true);$('#coinCount').textContent='0';$('#overlay').style.pointerEvents='auto';
- finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;barrierImpactYaw=0;paused=false;active=false;questionLock=false;questionStopping=false;collisionCooldownUntil=0;barrierContactSide=0;
+ finishedAt=0;penaltyUntil=0;spinUntil=0;spinAngle=0;barrierImpactYaw=0;paused=false;active=false;questionLock=false;questionStopping=false;questionBrakePrep=false;collisionCooldownUntil=0;barrierContactSide=0;
  resetRaceMotionDisplay();
  $('#cp').textContent='0/9';$('#speed').textContent='0';$('#timer').textContent='00:00';$('#lap').textContent='1/1';
  $('#activeRoom').textContent='DEMO';$('#activeCount').textContent='5';
@@ -996,20 +997,9 @@ function startDemo(){
  }
  renderPlayers(playersCache,true);
  initAudio();
- // Bina kereta demo satu demi satu sebelum countdown supaya klik DEMO
- // tidak menyebabkan satu bingkai berat dan perlumbaan terus melompat.
- let warmSlot=1;
- const warmDemoCars=()=>{
-  if(warmSlot<5){
-   ensurePlayerCar(warmSlot).visible=true;
-   warmSlot++;
-   requestAnimationFrame(warmDemoCars);
-  }else{
-   for(let i=0;i<5;i++)ensurePlayerCar(i).visible=true;
-   beginCountdown();
-  }
- };
- requestAnimationFrame(warmDemoCars);
+ // Paparkan countdown serta-merta selepas kereta demo disediakan.
+ for(let i=0;i<5;i++)ensurePlayerCar(i).visible=true;
+ beginCountdown();
 }
 
 async function hostStart(){if(!isHost||!roomRef)return;const count=Object.keys(playersCache).length;if(count<1){status('Tunggu sekurang-kurangnya seorang murid menyertai bilik.');return;}initAudio();if(musicEnabled)startTeacherMusic();if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();await update(roomRef,{status:'racing',startAt:Date.now()+4500});}
@@ -1075,7 +1065,7 @@ function answerQuestion(index){
  }
  syncMyState();
  setTimeout(()=>{
-  asked++;questionLock=false;questionStopping=false;questionResolved=false;paused=false;
+  asked++;questionLock=false;questionStopping=false;questionBrakePrep=false;questionResolved=false;paused=false;
   $('#cp').textContent=asked+'/'+TOTAL_QUESTIONS;$('#question').style.display='none';
   $('#overlay').style.display='none';$('#overlay').style.background='';$('#overlay').style.backdropFilter='';
   if(asked>=TOTAL_QUESTIONS)finish();else nextQuestionAt=raceSeconds+QUESTION_INTERVAL;
@@ -1095,15 +1085,12 @@ function showQuestionPanel(){
 }
 function question(){
  if(questionLock||questionStopping||asked>=TOTAL_QUESTIONS)return;
- // Tutup input serta-merta, tetapi biarkan kereta membrek secara beransur-ansur.
- questionStopping=true;questionResolved=false;
+ // Soalan muncul tepat pada masa jadual; kereta sudah mula membrek 2 saat lebih awal.
+ questionStopping=true;questionBrakePrep=false;questionResolved=false;
  for(const k of Object.keys(keys))keys[k]=false;
  document.querySelectorAll('#gas,#brake,#left,#right').forEach(el=>el.classList.remove('down'));
- // Jika kereta sudah berhenti, paparkan soalan terus tanpa menunggu.
- if(speed<=0.25){
-  speed=0;lateralVelocity=0;paused=true;questionLock=true;questionStopping=false;
-  showQuestionPanel();
- }
+ speed=0;lateralVelocity=0;paused=true;questionLock=true;questionStopping=false;
+ showQuestionPanel();
 }
 
 function finish(){
@@ -1206,9 +1193,9 @@ function animate(){requestAnimationFrame(animate);
  const penaltyActive=performance.now()<penaltyUntil;
  // Had maksimum 500 KM/J; pecutan dipertingkat dan nyahpecutan kekal terkawal.
  const MAX_SPEED=500/3.6;
- if(questionStopping){
-  // Nyahpecutan beransur-ansur sebelum soalan dipaparkan; elak kereta tersentak.
-  speed=Math.max(0,speed-28*stepDt);
+ if(questionStopping||questionBrakePrep){
+  // Nyahpecutan awal supaya soalan boleh muncul tepat pada saat ke-10.
+  speed=Math.max(0,speed-70*stepDt);
  }else if(keys.brake){
   speed=Math.max(0,speed-34*stepDt);
  }else if(keys.gas){
@@ -1225,7 +1212,7 @@ function animate(){requestAnimationFrame(animate);
  // Stereng mengubah haluan sebenar kereta di ruang dunia. Tiada auto-centre
  // dan tiada selekoh spline yang memusingkan kereta secara automatik.
  smoothSteer=THREE.MathUtils.damp(smoothSteer,questionStopping?0:steer,questionStopping?7:7.5,stepDt);
- if(!questionStopping)playerWorldYaw+=smoothSteer*1.35*stepDt;
+ if(!questionStopping)playerWorldYaw+=smoothSteer*2.15*stepDt;
  headingOffset=playerWorldYaw-Math.atan2(-at(progress%1).tan.x,-at(progress%1).tan.z);
  const moveDistance=speed*stepDt;
  const moveX=-Math.sin(playerWorldYaw)*moveDistance;
@@ -1260,7 +1247,8 @@ function animate(){requestAnimationFrame(animate);
  } // tamat langkah fizik tetap
  // Jam perlumbaan bergerak walaupun kereta dihentikan untuk menjawab soalan.
  if(active&&!isHost){
-  raceSeconds+=dt; // gunakan delta bingkai kerana stepDt hanya wujud dalam gelung fizik
+  raceSeconds+=dt; // jam perlumbaan terus berjalan termasuk ketika soalan dipaparkan
+  if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=nextQuestionAt-2)questionBrakePrep=true;
   if(!questionLock&&asked<TOTAL_QUESTIONS&&raceSeconds>=nextQuestionAt)question();
  }
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
