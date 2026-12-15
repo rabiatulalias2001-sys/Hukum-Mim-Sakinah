@@ -1187,7 +1187,11 @@ function animate(){requestAnimationFrame(animate);
  // Tiada putaran haluan tambahan atau hanyutan sisi yang berganda.
  const steer=(keys.right?1:0)-(keys.left?1:0);
  smoothSteer=THREE.MathUtils.damp(smoothSteer,steer,10.5,stepDt);
- const forwardStep=(speed/48)*(stepDt/(TOTAL_QUESTIONS*QUESTION_INTERVAL));
+ // Kelajuan diterjemahkan kepada kemajuan litar pada kadar yang sepadan
+ // dengan perlumbaan demo. Pada kelajuan rendah kereta masih bergerak dengan
+ // jelas; apabila kelajuan sifar, kemajuan turut berhenti.
+ const paceFactor=speed>0?Math.max(.08,Math.min(1,speed/(100/3.6))):0;
+ const forwardStep=(0.985/(TOTAL_QUESTIONS*QUESTION_INTERVAL))*paceFactor*stepDt;
  // Jika terbabas, kekalkan sedikit kuasa stereng walaupun kelajuan hampir sifar
  // supaya pemain masih boleh membelok masuk semula ke litar.
  const offTrack=Math.abs(lateral)>=roadWidth/2-2.15;
@@ -1215,6 +1219,12 @@ function animate(){requestAnimationFrame(animate);
  } // tamat langkah fizik tetap
  // Dalam mod demo, empat kereta komputer bergerak sendiri di litar.
  if(demoMode&&active){
+  // Segerakkan kemajuan kereta pemain ke paparan kedudukan demo.
+  if(playersCache['demo-0']){
+   playersCache['demo-0'].progress=progress;
+   playersCache['demo-0'].lateral=lateral;
+   playersCache['demo-0'].speed=speed;
+  }
   for(let i=1;i<5;i++){
    const ai=playersCache['demo-'+i];
    if(ai&&!ai.finished){
